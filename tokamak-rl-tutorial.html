@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>零基础读懂：用深度强化学习控制托卡马克等离子体（Nature 2022）</title>
+<style>
+:root{
+  --ink:#1b1f24; --muted:#5c6673; --line:#e4e1da; --bg:#fdfcfa;
+  --accent:#0d6b6b; --accent-soft:#e7f1f0; --warn:#a8431f; --warn-soft:#fbf0eb;
+  --code:#f4f2ee; --card:#ffffff;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  font-size:17px; line-height:1.85; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:262px minmax(0,1fr);gap:44px}
+@media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
+/* hero */
+header.hero{grid-column:1/-1;padding:56px 0 26px;border-bottom:1px solid var(--line);margin-bottom:40px}
+.eyebrow{font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:34px;line-height:1.32;margin:14px 0 12px;letter-spacing:-.4px}
+h1 small{display:block;font-size:17px;font-weight:500;color:var(--muted);margin-top:12px;letter-spacing:0}
+.meta{font-size:14px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}
+.meta b{color:var(--ink);font-weight:600}
+/* toc */
+.toc{position:sticky;top:24px;align-self:start;max-height:calc(100vh - 48px);overflow:auto;font-size:13.5px;line-height:1.7;padding-bottom:40px}
+.toc h2{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;font-weight:700}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc a{display:block;padding:4px 10px;border-left:2px solid transparent;color:#3d4650;text-decoration:none;border-radius:0 4px 4px 0}
+.toc a:hover{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent)}
+/* content */
+main{min-width:0;padding-bottom:120px}
+h2.ch{font-size:25px;margin:64px 0 6px;letter-spacing:-.2px;padding-top:8px}
+h2.ch .num{color:var(--accent);font-variant-numeric:tabular-nums;margin-right:10px;font-weight:800}
+h3{font-size:19.5px;margin:38px 0 10px}
+h4{font-size:16.5px;margin:26px 0 6px;color:#2a3138}
+p{margin:14px 0}
+ul,ol{padding-left:24px;margin:12px 0}
+li{margin:7px 0}
+a{color:var(--accent)}
+strong{font-weight:650}
+hr{border:0;border-top:1px solid var(--line);margin:52px 0}
+.lead{font-size:18.5px;color:#333a42}
+/* components */
+.tldr{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:0 10px 10px 0;padding:20px 24px;margin:28px 0}
+.tldr h4{margin:0 0 8px;color:var(--accent);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+.tldr ul{margin:8px 0 0}
+.note{background:var(--warn-soft);border-radius:10px;padding:16px 20px;margin:22px 0;font-size:16px}
+.note b{color:var(--warn)}
+.key{background:var(--accent-soft);border-radius:10px;padding:16px 20px;margin:22px 0;font-size:16px}
+.key b{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:15.5px;line-height:1.75}
+.card h5{margin:0 0 8px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+table{width:100%;border-collapse:collapse;margin:22px 0;font-size:15px;background:var(--card)}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:#f3f1ec;font-weight:650;font-size:14px}
+tbody tr:nth-child(even){background:#faf9f6}
+code{font-family:"Cascadia Code",Consolas,"SF Mono",Menlo,monospace;background:var(--code);padding:1.5px 5px;border-radius:4px;font-size:.9em}
+.fml{background:var(--code);border-radius:8px;padding:14px 18px;margin:18px 0;font-family:"Cambria Math",Georgia,"Times New Roman",serif;font-size:17.5px;text-align:center;overflow-x:auto}
+.fml .lbl{display:block;font-family:inherit;font-size:12.5px;color:var(--muted);margin-top:8px;font-style:normal;text-align:right}
+var,.v{font-family:"Cambria Math",Georgia,serif;font-style:italic}
+figcaption{font-size:13.5px;color:var(--muted);margin-top:10px;line-height:1.65}
+figure{margin:28px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+figure svg{display:block;width:100%;height:auto}
+/* flow boxes (CSS diagrams) */
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0;font-size:14px}
+.box{background:#f6f4ef;border:1px solid #d9d4c9;border-radius:9px;padding:9px 13px;line-height:1.5}
+.box.hi{background:var(--accent-soft);border-color:#9dc6c4}
+.box.warn{background:var(--warn-soft);border-color:#e2bcae}
+.arw{color:var(--muted);font-size:18px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.small{font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--accent-soft);color:var(--accent);font-weight:600;margin-right:6px}
+.quiz{background:var(--card);border:1px dashed #c9c3b6;border-radius:12px;padding:18px 22px;margin:20px 0}
+.quiz p.q{font-weight:650;margin:14px 0 6px}
+.quiz p.a{color:#3d4650;margin:0 0 4px;font-size:15.5px}
+.footer{margin-top:70px;padding-top:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <div class="eyebrow">零基础教程 · 逐段精讲</div>
+  <h1>AI 如何学会「捏」一团上亿度的火
+    <small>精读《Nature》2022：Magnetic control of tokamak plasmas through deep reinforcement learning</small>
+  </h1>
+  <div class="meta">
+    <span><b>作者</b> Jonas Degrave, Federico Felici, Jonas Buchli 等 31 人（DeepMind × EPFL 瑞士等离子体中心）</span>
+    <span><b>期刊</b> Nature <b>602</b>, 414–419 (2022)</span>
+    <span><b>DOI</b> 10.1038/s41586-021-04301-9</span>
+    <span><b>开放获取</b> CC BY 4.0</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <h2>目录</h2>
+  <ol>
+    <li><a href="#c0">0 · 三分钟看懂这篇论文</a></li>
+    <li><a href="#c1">1 · 背景：核聚变与托卡马克</a></li>
+    <li><a href="#c2">2 · 描述等离子体形状的词汇表</a></li>
+    <li><a href="#c3">3 · 把「控制」写成一个数学问题</a></li>
+    <li><a href="#c4">4 · 传统做法 vs 本文做法</a></li>
+    <li><a href="#c5">5 · 强化学习零基础</a></li>
+    <li><a href="#c6">6 · 仿真器：sim-to-real 的地基</a></li>
+    <li><a href="#c7">7 · 奖励函数：把目标翻译成数字</a></li>
+    <li><a href="#c8">8 · 训练流程与算力账</a></li>
+    <li><a href="#c9">9 · 部署：50 微秒的生死线</a></li>
+    <li><a href="#c10">10 · 实验结果逐项读</a></li>
+    <li><a href="#c11">11 · 凭什么能从仿真搬到真机</a></li>
+    <li><a href="#c12">12 · 局限、风险与后续方向</a></li>
+    <li><a href="#c13">13 · 一页速查表 + 术语表</a></li>
+    <li><a href="#c14">14 · 自测题</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<p class="lead">这篇教程假设你<strong>没有任何等离子体物理和强化学习背景</strong>。我们会从「托卡马克是什么」开始，一步步走到论文最后的实验数据，中间每一个术语第一次出现时都会解释。读完之后，你应该能自己讲清楚：这篇论文解决了什么问题、用了什么办法、做到了什么程度、以及它还有哪些没解决。</p>
+
+<p>全文分 14 节，前 4 节是「看懂论文需要的前置知识」，5–9 节是「方法拆解」，10–12 节是「结果与批判」，最后两节是速查和自测。如果你只有 10 分钟，读第 0 节和第 13 节就够。</p>
+
+<!-- ===================== 0 ===================== -->
+<h2 class="ch" id="c0"><span class="num">0</span>三分钟看懂这篇论文</h2>
+
+<div class="tldr">
+  <h4>一句话版</h4>
+  <p style="margin:0">Google DeepMind 和瑞士 EPFL 的团队让一个神经网络在<strong>物理仿真器里</strong>学会了操纵托卡马克的 19 个磁线圈，把等离子体「捏」成各种形状；训练完成后<strong>直接把同一份网络搬到真实装置上跑，一次都没有在真机上微调</strong>，就成功控制了等离子体的电流、位置和形状，包括 ITER 级别的拉长位形、负三角形变、雪花位形，甚至两个等离子体同时存在的「液滴」态。</p>
+</div>
+
+<h4>四个必须记住的数字</h4>
+<table>
+  <thead><tr><th>数字</th><th>含义</th><th>为什么重要</th></tr></thead>
+  <tbody>
+    <tr><td><b>10 kHz</b></td><td>控制频率：每 0.1 毫秒做一次决策</td><td>等离子体的垂直不稳定性可以以 1.4 kHz 的速率崩塌，控制必须比它快得多</td></tr>
+    <tr><td><b>50 μs</b></td><td>网络单次推理的时间预算</td><td>10 kHz 周期里只有一半时间留给控制算法，所以策略网络必须极小（26.6 万参数）</td></tr>
+    <tr><td><b>5 000</b></td><td>并行运行的仿真器实例数</td><td>强化学习要海量数据，只能靠大规模并行「刷经验」；训练 1–3 天</td></tr>
+    <tr><td><b>0.75 cm / 0.62 kA</b></td><td>全窗口形状 / 电流跟踪误差（RMSE）</td><td>形状误差只有真空室半宽的 2.9%，电流误差 0.47%，远优于 2 cm / 5 kA 的目标线</td></tr>
+  </tbody>
+</table>
+
+<h4>它到底新在哪</h4>
+<ul>
+  <li><b>不是「AI 预测」，是「AI 直接控制」。</b>以往机器学习在聚变里的角色多是当观测器（估计形状）或预测器（预测破裂），真正驱动线圈的仍是人设计的 PID。这一次神经网络<strong>直接输出线圈电压</strong>，站在了控制回路的中心。</li>
+  <li><b>不是「一个控制器」，是「一个能自动生成控制器的流水线」。</b>想换一个等离子体位形，传统做法要重新做前馈设计、重调增益、重写实时估计器，需要专家数周工作；本文换成「改一行奖励函数，重训 1–3 天，直接上机」。</li>
+  <li><b>真机零样本（zero-shot）。</b>没有用真实装置数据做微调，靠的是仿真保真度 + 传感器/执行器建模 + 域随机化这三件套。</li>
+  <li><b>结构极简。</b>传统控制架构是一堆嵌套的 PID + 实时平衡重建（LIUQE）外环；本文是<strong>一个前馈神经网络</strong>，状态重建被「内化」进网络里。</li>
+</ul>
+
+<div class="note"><b>先打个预防针：</b>论文里的「AI 控制核聚变」容易被媒体讲成「AI 造出了核聚变堆」。准确的说法是：AI 学会了<strong>磁约束控制</strong>这一环，而且是在一个小型研究装置 TCV 上、在已有传统控制器完成等离子体「点火建流」之后再接手。它离商业聚变发电还很远。第 12 节会专门讲局限。</div>
+
+<!-- ===================== 1 ===================== -->
+<h2 class="ch" id="c1"><span class="num">1</span>背景：核聚变与托卡马克</h2>
+
+<h3>1.1 为什么全世界都在追核聚变</h3>
+<p>太阳靠的是把氢原子核撞在一起变成氦，过程中释放巨大能量。人类想在地球上复现这件事：把氘（D）和氚（T）加热到上亿度，让它们克服电荷排斥、发生<strong>聚变</strong>。燃料几乎取之不尽，产物没有长寿命放射性废物，也不产生温室气体——这就是「人造太阳」的吸引力。</p>
+<p>难点在于：上亿度的物质不可能装在任何一个容器里，任何材料碰到它都会瞬间汽化。所以要靠<strong>磁场</strong>把它悬空。带电粒子在磁场里会绕着磁力线打转（回旋运动），只要把磁力线编成闭合的「笼子」，粒子就被关在里面——这就是<strong>磁约束</strong>。</p>
+
+<h3>1.2 托卡马克：把磁笼扭成甜甜圈</h3>
+<p>最简单的磁笼是直筒，但两端会漏。于是把它弯成一个环（甜甜圈）。问题是：只弯成环，磁场在内外侧不均匀，粒子会漂移跑掉。解决办法是让磁力线<strong>螺旋前进</strong>——既有沿环方向的<strong>环向场</strong>，又有绕环截面的<strong>极向场</strong>。这两者叠加，形成一串套在一起的螺旋磁面，粒子就被真正关住了。</p>
+<p>同时产生这两种场的装置，就是<strong>托卡马克（tokamak）</strong>：</p>
+<ul>
+  <li><b>环向场线圈（TF）</b>：沿环的「经线」绕一圈的线圈，产生主磁场 <var>B</var><sub>φ</sub>。</li>
+  <li><b>等离子体电流 <var>I</var><sub>p</sub></b>：把等离子体本身当成一根巨型变压器次级线圈，通上百万安培的电流，它自己就产生极向场。<strong>这个电流是靠中心螺线管（OH 线圈）的磁通变化感应出来的</strong>，所以托卡马克本质上是脉冲式运行的——磁通用完了就得停。</li>
+  <li><b>极向场线圈（PF）</b>：分布在真空室外围的一圈线圈，专门用来<strong>塑造</strong>等离子体的位置和形状。<b>这篇论文里的「AI 控制」控制的就是这类线圈</b>（TCV 上共 19 个）。</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 400" role="img" aria-label="托卡马克截面示意图">
+  <defs>
+    <linearGradient id="pl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffb26b"/><stop offset="55%" stop-color="#f4743b"/><stop offset="100%" stop-color="#d34a2a"/>
+    </linearGradient>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 z" fill="#5c6673"/>
+    </marker>
+  </defs>
+  <!-- center column -->
+  <rect x="66" y="52" width="44" height="296" rx="7" fill="#cfc9bd" stroke="#8f887a"/>
+  <text x="88" y="368" font-size="12" text-anchor="middle" fill="#5c6673">中心螺线管 OH</text>
+  <!-- vessel: outer and inner ellipse band -->
+  <path d="M372,62 C 470,62 512,116 512,200 C 512,284 470,338 372,338 C 274,338 232,284 232,200 C 232,116 274,62 372,62 Z
+           M372,96 C 300,96 266,138 266,200 C 266,262 300,304 372,304 C 444,304 478,262 478,200 C 478,138 444,96 372,96 Z"
+        fill="#eae7e0" fill-rule="evenodd" stroke="#a9a294" stroke-width="1.4"/>
+  <!-- PF coils: small rounded rects around vessel -->
+  <g fill="#8aa9b8" stroke="#5d7d8c" stroke-width="1.1">
+    <rect x="352" y="40" width="42" height="15" rx="4"/>
+    <rect x="480" y="86" width="30" height="15" rx="4" transform="rotate(42 495 93)"/>
+    <rect x="480" y="300" width="30" height="15" rx="4" transform="rotate(-42 495 307)"/>
+    <rect x="352" y="346" width="42" height="15" rx="4"/>
+    <rect x="236" y="300" width="30" height="15" rx="4" transform="rotate(42 251 307)"/>
+    <rect x="236" y="86" width="30" height="15" rx="4" transform="rotate(-42 251 93)"/>
+  </g>
+  <text x="373" y="32" font-size="12" text-anchor="middle" fill="#5d7d8c">极向场线圈（PF/控制线圈，示意）</text>
+  <!-- plasma: D shape, elongated -->
+  <path d="M290,200 C 292,146 322,110 372,110 C 422,110 452,146 454,200 C 452,254 422,290 372,290 C 322,290 292,254 290,200 Z"
+        fill="url(#pl)" opacity="0.92"/>
+  <!-- LCFS outline -->
+  <path d="M290,200 C 292,146 322,110 372,110 C 422,110 452,146 454,200 C 452,254 422,290 372,290 C 322,290 292,254 290,200 Z"
+        fill="none" stroke="#8c2d14" stroke-width="1.8" stroke-dasharray="5 3"/>
+  <text x="372" y="205" font-size="12.5" text-anchor="middle" fill="#ffffff" font-weight="600">等离子体</text>
+  <!-- annotations -->
+  <line x1="372" y1="200" x2="372" y2="110" stroke="#5c6673" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="380" y="152" font-size="12" fill="#3d4650">a（小半径）</text>
+  <line x1="372" y1="200" x2="110" y2="200" stroke="#5c6673" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="150" y="192" font-size="12" fill="#3d4650">R₀（大半径）</text>
+  <circle cx="372" cy="200" r="3" fill="#3d4650"/>
+  <text x="290" y="112" font-size="11.5" fill="#8c2d14" text-anchor="end">LCFS：最外闭合磁面</text>
+  <!-- B phi arrow -->
+  <path d="M400,150 C 430,170 430,230 400,250" fill="none" stroke="#5c6673" stroke-width="1.4" marker-end="url(#ar)"/>
+  <text x="452" y="205" font-size="12" fill="#5c6673">Bφ（环向场，垂直纸面旋转）</text>
+  <!-- Ip symbol -->
+  <circle cx="372" cy="200" r="11" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+  <text x="372" y="205" font-size="10" text-anchor="middle" fill="#ffffff">Ip</text>
+  <text x="96" y="26" font-size="12.5" fill="#5c6673">截面视图（把甜甜圈切开看）</text>
+</svg>
+<figcaption>托卡马克横截面示意（非等比例）。橙色区域是等离子体环的截面，虚线为最外闭合磁面 LCFS；蓝色小块示意极向场线圈，它们的位置与电流决定了等离子体被「拉」成什么形状。中心螺线管靠磁通变化感应出等离子体电流。</figcaption>
+</figure>
+
+<h3>1.3 为什么非得「塑形」</h3>
+<p>如果只是把等离子体捏成一个圆截面，也能约束，但性能有限。研究人员发现，改变截面的几何形状能显著改善三件事：<strong>稳定性、约束性能、排热</strong>。于是有了「等离子体位形（configuration）」这门学问：拉长、压成三角形、拉出尖角（X 点）把热量导到专门的靶板上……每种形状都带来好处，也都带来新的控制难题。</p>
+<p>而<strong>能不能真的把等离子体维持成这个形状，取决于控制器设计得好不好</strong>。这就是本文要解决的问题的由来。</p>
+
+<div class="key"><b>本节要点：</b>托卡马克用螺旋磁场关住等离子体；等离子体电流靠中心螺线管感应，本质上脉冲运行；外围的 PF 线圈负责「塑形」，是磁控制问题的执行机构。位形越先进，控制越难，而控制器的开发成本正是本文要砍掉的东西。</div>
+
+<!-- ===================== 2 ===================== -->
+<h2 class="ch" id="c2"><span class="num">2</span>描述等离子体形状的词汇表</h2>
+
+<p>论文里会反复出现一堆符号。这一节把它们一次讲清，后面读结果时就不会卡。</p>
+
+<h3>2.1 最基础的六个量</h3>
+<table>
+  <thead><tr><th>符号</th><th>名字</th><th>直观含义</th><th>TCV 上的典型值</th></tr></thead>
+  <tbody>
+    <tr><td><var>R</var><sub>0</sub></td><td>大半径（major radius）</td><td>甜甜圈中心到等离子体中心的距离</td><td>≈ 0.88 m（真空室半宽 0.26 m、高 1.5 m）</td></tr>
+    <tr><td><var>a</var></td><td>小半径（minor radius）</td><td>等离子体截面自己的「半径」</td><td>约 0.24 m 量级</td></tr>
+    <tr><td><var>I</var><sub>p</sub></td><td>等离子体电流</td><td>环向流动的总电流，产生极向场、也决定约束</td><td>论文中 −70 至 −150 kA（符号表示方向）</td></tr>
+    <tr><td><var>κ</var></td><td>拉长比（elongation）</td><td>截面高 / 宽。<var>κ</var>=1 是圆，越大越「竖长」</td><td>1.24（初始）→ 1.44（基本任务）→ 1.9（高拉长）</td></tr>
+    <tr><td><var>δ</var></td><td>三角形变（triangularity）</td><td>截面像 D 还是反 D。<var>δ</var>&gt;0 是 D 形（尖角朝内），&lt;0 是反 D</td><td>0（近椭圆）→ −0.8（负三角形变）</td></tr>
+    <tr><td><var>β</var><sub>p</sub></td><td>归一化压强</td><td>等离子体压强 / 磁压。越高说明「燃烧」得越猛</td><td>H 模实验中升到 1.12</td></tr>
+  </tbody>
+</table>
+
+<h3>2.2 X 点、偏滤器、以及「雪花」</h3>
+<p>当等离子体被拉得很长，上下会出现两个「尖角」，磁力线在那里形成一个 <b>X 点</b>——磁面在此交叉，形成开口的磁力线，把粒子和热量沿「腿」引到远处的靶板上。这种位形叫<strong>偏滤器位形（diverted）</strong>，是现代托卡马克的标配，因为不打偏滤器，热量就会直接烧在壁上。</p>
+<p>更激进的一种叫<strong>雪花位形（snowflake）</strong>：把两个 X 点拉得很近，形成二阶零点，磁通膨胀更剧烈，能把热流分摊到更多「腿」上。它代价是极难控制——X 点的位置对线圈电流极其敏感。</p>
+
+<figure>
+<svg viewBox="0 0 700 210" role="img" aria-label="四种等离子体位形对比">
+  <!-- four mini cross sections -->
+  <g font-size="12" text-anchor="middle" fill="#3d4650">
+    <!-- 1 round -->
+    <g transform="translate(80,20)">
+      <rect x="0" y="0" width="120" height="130" rx="8" fill="#f6f4ef" stroke="#d9d4c9"/>
+      <circle cx="60" cy="65" r="34" fill="#f4743b" opacity=".85" stroke="#8c2d14" stroke-dasharray="4 3"/>
+      <text x="60" y="150">圆形位形 κ=1</text>
+    </g>
+    <!-- 2 elongated -->
+    <g transform="translate(220,20)">
+      <rect x="0" y="0" width="120" height="130" rx="8" fill="#f6f4ef" stroke="#d9d4c9"/>
+      <ellipse cx="60" cy="65" rx="26" ry="56" fill="#f4743b" opacity=".85" stroke="#8c2d14" stroke-dasharray="4 3"/>
+      <text x="60" y="150">拉长位形 κ=1.9</text>
+    </g>
+    <!-- 3 negative triangularity -->
+    <g transform="translate(360,20)">
+      <rect x="0" y="0" width="120" height="130" rx="8" fill="#f6f4ef" stroke="#d9d4c9"/>
+      <path d="M72,22 C 44,34 34,50 34,65 C 34,80 44,96 72,108 C 56,86 50,76 50,65 C 50,54 56,44 72,22 Z" fill="#f4743b" opacity=".85" stroke="#8c2d14" stroke-dasharray="4 3"/>
+      <text x="60" y="150">负三角形变 δ=−0.8</text>
+    </g>
+    <!-- 4 snowflake -->
+    <g transform="translate(500,20)">
+      <rect x="0" y="0" width="120" height="130" rx="8" fill="#f6f4ef" stroke="#d9d4c9"/>
+      <path d="M60,18 C 84,26 90,40 88,54 C 74,52 64,56 60,68 C 56,56 46,52 32,54 C 30,40 36,26 60,18 Z" fill="#f4743b" opacity=".85" stroke="#8c2d14" stroke-dasharray="4 3"/>
+      <circle cx="34" cy="58" r="3" fill="#1b1f24"/><circle cx="86" cy="58" r="3" fill="#1b1f24"/>
+      <text x="60" y="150">雪花（双 X 点）</text>
+    </g>
+  </g>
+</svg>
+<figcaption>论文中演示的四类位形（示意，非精确形状）。蓝色虚线为 LCFS；雪花位形下方两个黑点是两个 X 点，论文演示了把它们的间距从 34 cm 收缩到 6.6 cm 的连续控制。</figcaption>
+</figure>
+
+<h3>2.3 拉长是把双刃剑：垂直不稳定性</h3>
+<p>这是理解全文最关键的一条物理直觉：<strong>拉长能提升约束性能，但拉长的等离子体在竖直方向是「不稳定」的</strong>。你可以把它想成把一支铅笔竖在指尖上——任何微小扰动都会让它朝上或朝下倒掉。</p>
+<p>倒掉的速度用<strong>增长率 <var>γ</var></strong> 描述：<var>γ</var> 越大，崩得越快。论文中基本任务把 <var>κ</var> 从 1.24 提到 1.44，<var>γ</var> 涨到 150 Hz；高拉长演示 <var>κ</var>=1.9 时 <var>γ</var>&gt;1.4 kHz。而控制器的动作频率是 10 kHz——也就是说，等离子体每「倒」一次的时间里，控制器只有寥寥几步来纠正，还得同时兼顾形状和电流。<b>这正是磁控制被称为「最难的实时控制问题之一」的原因。</b></p>
+
+<h3>2.4 安全因子 q<sub>A</sub></h3>
+<p>最后一个要提的参数：<strong>安全因子</strong> <var>q</var>，粗略理解是「磁力线绕环几圈才绕截面一圈」的比值。它决定了电流密度分布的「尖峰程度」。<var>q</var> 太小会引发磁流体不稳定性甚至破裂（disruption，等离子体在毫秒内崩掉并可能损伤装置）。在本文的仿真器里，<var>q</var><sub>A</sub>（轴心处的 <var>q</var>）作为一个自由参数，用来描述不同的电流剖面。</p>
+
+<div class="key"><b>本节要点：</b>描述一个等离子体位形，主要看 <var>I</var><sub>p</sub>、<var>R</var>、<var>κ</var>、<var>δ</var>、边界形状（LCFS 轮廓）、X 点位置，以及内部的 <var>β</var><sub>p</sub>、<var>q</var><sub>A</sub>（剖面参数）。其中 <var>κ</var> 越大越好但也越不稳定，这构成了控制的核心张力。</div>
+
+<!-- ===================== 3 ===================== -->
+<h2 class="ch" id="c3"><span class="num">3</span>把「控制」写成一个数学问题</h2>
+
+<p>要理解任何一篇控制类论文，先回答三个问题：<strong>它能看到什么（观测）、能改什么（动作）、想达成什么（目标）</strong>。这一节把论文的设定逐条翻译成人话。</p>
+
+<h3>3.1 观测：92 个数字</h3>
+<p>等离子体本身看不见（太亮太热），你只能通过磁场「摸」它的形状。TCV 上本文用到的实时传感器：</p>
+<ul>
+  <li><b>34 个磁通环（flux loops）</b>：沿真空室布一圈，测量穿过该环的磁通变化。</li>
+  <li><b>38 个磁探针（magnetic probes）</b>：测局部磁场的方向/强度。</li>
+  <li><b>19 个控制线圈的电流</b>：我自己刚才下了什么指令、实际流了多少。</li>
+  <li><b>+1 个额外的 OH 线圈电流差值</b>（用来区分两个欧姆加热线圈各自的贡献）。</li>
+</ul>
+<p>合计 <b>34 + 38 + 19 + 1 = 92 维</b>观测。注意这里面<strong>没有一个数字直接告诉你「等离子体边界在哪」</strong>——形状必须从这些磁场数据里推断出来。这是后面所有难点的根源。</p>
+
+<h3>3.2 动作：19 个电压</h3>
+<p>策略网络的输出是 <b>19 个线圈的电压指令</b>（不是电流，是电压——因为电源是电压源，电流是它和等离子体互相感应后的结果，有延迟、有饱和）。论文说动作是「期望的线圈电压」，并且在 5 个仿真子步内保持恒定。</p>
+
+<h3>3.3 目标：一条会变的时间轨迹</h3>
+<p>实验目标不是「到达一个点」，而是<strong>跟踪一条随时间变化的轨迹</strong>。轨迹由若干关键时间点上的值构成，中间线性插值，作为观测的一部分喂给网络。轨迹里可以有：</p>
+<ul>
+  <li>标量目标：<var>I</var><sub>p</sub>、等离子体中心位置 <var>R</var><sub>a</sub>、<var>Z</var><sub>a</sub>、拉长比 <var>κ</var>、三角形变 <var>δ</var>、X 点坐标 <var>Z</var><sub>X</sub>……</li>
+  <li>形状目标：期望边界轮廓。做法是把它规范化成 <strong>32 个等间距点</strong>（沿样条取点；闭合形状用周期样条，带偏滤器的形状用非周期样条、两端收在 X 点）。</li>
+</ul>
+
+<h3>3.4 约束与「终止」</h3>
+<p>真实装置有很多不能碰的红线：线圈电流不能超过电源能力、安全因子不能太小（会导致破裂）、等离子体不能撞到壁或限制器。论文把这些处理成<strong>终止条件</strong>：仿真里一旦触发，回合立刻结束并给一个大负奖励。这个设计巧妙的地方是——你不需要告诉 AI 「怎么避开」，只需要告诉它「碰到了就完蛋」，它会自己学出一套保持距离的策略。</p>
+
+<h3>3.5 为什么这个问题「特别难」</h3>
+<p>论文自己列了四条难点，值得原样理解：</p>
+<table>
+  <thead><tr><th>难点</th><th>具体表现</th><th>类比</th></tr></thead>
+  <tbody>
+    <tr><td>高维观测与执行</td><td>92 维输入、19 维输出，且彼此通过等离子体强耦合</td><td>19 个人同时扶着同一张蹦床，要让床面呈现指定形状</td></tr>
+    <tr><td>长时程</td><td>一次放电要跟踪一条 1 秒级、多阶段的轨迹；早期动作影响后期状态</td><td>开车要在 1 秒内依次完成加速、变道、刹车</td></tr>
+    <tr><td>不稳定性极快</td><td>垂直不稳定增长率可达 1.4 kHz，控制周期 0.1 ms</td><td>立着放铅笔，还要同时给它换造型</td></tr>
+    <tr><td>状态不可直接观测</td><td>形状必须从间接磁测量反推（传统上要解逆问题）</td><td>隔着毛玻璃捏橡皮泥，只能靠外侧的力传感器判断形状</td></tr>
+  </tbody>
+</table>
+
+<div class="key"><b>本节要点：</b>问题可以写成「输入 92 维传感器读数 + 时变目标轨迹 → 输出 19 个电压，10 kHz 决策，越界即终止」。难点集中在高维耦合、快不稳定、以及形状只能间接观测这三点上。</div>
+
+<!-- ===================== 4 ===================== -->
+<h2 class="ch" id="c4"><span class="num">4</span>传统做法 vs 本文做法</h2>
+
+<h3>4.1 传统控制架构：一套精密的分工体系</h3>
+<p>论文把传统方法拆成三层，逐层都有工程智慧，也逐层都有成本：</p>
+<div class="flow stack" style="display:block">
+  <div class="box" style="margin-bottom:8px"><b>第一步：前馈设计（离线）</b><br>先解一个<strong>逆问题</strong>：给定想要的等离子体位形轨迹，反算出「理想情况下」每个线圈应该走什么样的电流/电压程序。这一步用自由边界平衡代码反复算，通常要专家手工调，几小时到几天。</div>
+  <div class="arw" style="text-align:center">↓</div>
+  <div class="box" style="margin-bottom:8px"><b>第二步：若干独立的 SISO PID（在线）</b><br>垂直位置稳定一个环、径向位置一个环、等离子体电流一个环……每个都是单输入单输出的 PID。关键是这些环必须设计得<strong>互不干扰</strong>（否则会互相「打架」），这本身就是一门手艺。</div>
+  <div class="arw" style="text-align:center">↓</div>
+  <div class="box" style="margin-bottom:8px"><b>第三步：形状外环（在线，最贵）</b><br>要控形状，必须实时知道形状。于是需要一个<strong>实时平衡重建</strong>算法（TCV 上是 LIUQE），每个控制周期解一次 Grad–Shafranov 逆问题，从磁测量反推等离子体边界，再据此去修正前馈电流程序。</div>
+  <div class="arw" style="text-align:center">↓</div>
+  <div class="box warn"><b>额外负担：增益调度（gain scheduling）</b><br>因为模型是线性化的，而实际系统时变、非线性，所以每换一个工作点/位形，就得重新调一套增益。这就是为什么「换位形」在传统流程里是一项昂贵的工作。</div>
+</div>
+
+<h3>4.2 传统方法的本质困境</h3>
+<p>不是传统方法不好——它非常成功，ITER 等装置都靠它设计。问题在于它的<strong>边际成本</strong>：每换一个目标位形，就要重新做前馈、重调增益、确认实时估计器能跟上。想探索一种没人做过的新位形（比如雪花、负三角），工程师要投入数周甚至数月。<b>这直接限制了聚变研究的探索速度。</b></p>
+
+<h3>4.3 本文做法：一个网络接管全部</h3>
+<div class="flow">
+  <div class="box hi">92 维传感器读数</div><div class="arw">+</div>
+  <div class="box hi">目标轨迹（32 个形状点等）</div><div class="arw">→</div>
+  <div class="box hi"><b>一个前馈神经网络</b><br><span class="small">4 层，26.6 万参数</span></div><div class="arw">→</div>
+  <div class="box hi">19 个线圈电压</div>
+</div>
+<p>就这么简单。没有 PID、没有外环、没有独立的实时平衡重建——<strong>状态估计被「内化」进网络权重里</strong>（网络在训练中学着从 92 个磁信号直接推断出「我现在形状如何、该往哪调」）。</p>
+
+<h3>4.4 一张表看清差别</h3>
+<table>
+  <thead><tr><th>维度</th><th>传统架构</th><th>本文架构</th></tr></thead>
+  <tbody>
+    <tr><td>控制器数量</td><td>前馈程序 + 多个 PID + 形状外环</td><td><b>1 个</b>神经网络</td></tr>
+    <tr><td>设计方式</td><td>人做物理建模、线性化、调参</td><td>人只写目标（奖励函数），算法自己找策略</td></tr>
+    <tr><td>换位形的成本</td><td>重做前馈 + 重调增益 + 验证估计器，数天到数周</td><td>改奖励、重训 1–3 天、直接上机（本文多组实验证明可行）</td></tr>
+    <tr><td>实时计算量</td><td>每周期解逆问题（重）</td><td>前向推理一个小 MLP（轻，50 μs 内）</td></tr>
+    <tr><td>可解释性</td><td>高，每一环都有物理含义</td><td>低，黑箱；靠事后分析理解行为</td></tr>
+    <tr><td>稳定性保证</td><td>有线性化分析、增益裕度可评估</td><td><b>无形式化保证</b>，靠仿真验证 + 终止条件 + 兜底保护</td></tr>
+  </tbody>
+</table>
+
+<div class="note"><b>注意这不是「取代」：</b>本文实验中，等离子体的击穿（breakdown）和初始爬升仍然由传统控制器完成，在 0.0872 s 这个「交接时刻（handover）」才切给 AI。所以 AI 接手的是一段<strong>已经存在的等离子体</strong>，而不是从零点火。这一点在第 12 节还会提。</div>
+
+<!-- ===================== 5 ===================== -->
+<h2 class="ch" id="c5"><span class="num">5</span>强化学习零基础</h2>
+
+<h3>5.1 五个词讲清 RL</h3>
+<table>
+  <thead><tr><th>词</th><th>含义</th><th>在本论文里</th></tr></thead>
+  <tbody>
+    <tr><td>状态 <var>s</var></td><td>环境当前的样子</td><td>等离子体+线圈的真实物理状态（智能体看不到全部，只看到 92 维测量）</td></tr>
+    <tr><td>观测 <var>o</var></td><td>智能体能看到的（常是状态的一部分 + 噪声 + 延迟）</td><td>92 维磁测量 + 目标轨迹</td></tr>
+    <tr><td>动作 <var>a</var></td><td>智能体能改的东西</td><td>19 个线圈电压</td></tr>
+    <tr><td>奖励 <var>r</var></td><td>每一步的分数，0–1 之间</td><td>由多个目标的质量分加权组合而成</td></tr>
+    <tr><td>策略 <var>π</var>(<var>a</var>|<var>o</var>)</td><td>看到观测后选动作的规则（本体是神经网络）</td><td>一个小 MLP，输出 19 维高斯分布的均值与标准差</td></tr>
+  </tbody>
+</table>
+<p>训练的过程就是：反复跑「回合（episode）」，每个回合从某个初始平衡态出发，跑固定时长（本文：普通实验 1 秒，部分 0.5 秒，「液滴」实验 0.2 秒），过程中不断调整网络参数，让<strong>累计奖励</strong>尽量大。</p>
+
+<h3>5.2 为什么不能用监督学习</h3>
+<p>监督学习需要「标准答案」（输入 → 正确的输出）。但这个任务里没有标准答案：<b>没有人知道每一毫秒该给每个线圈加多少伏电压</b>。而且同一个位形可以由无数种线圈电压组合实现——论文自己就提到，TCV 的历史数据之所以不好用，正是因为「同一个等离子体位形可以有多种线圈配置」，缺乏明确的一一对应关系。</p>
+<p>但「好不好」是容易判断的：形状偏了几厘米、电流差了几千安，都能算出一个误差。这正是 RL 的甜蜜区——<strong>难在「怎么做」，易在「判好坏」</strong>。</p>
+
+<h3>5.3 critic：给「未来」打分</h3>
+<p>如果只用当前奖励，智能体学得很慢，因为它不知道某个动作的后果会延迟多久才体现。<b>critic 网络</b>的作用是估计「在当前观测下做这个动作，未来能拿到多少累计奖励」，记作 <var>Q</var>(<var>o</var>,<var>a</var>)。有了 <var>Q</var>，策略改进就有了方向：<strong>往 <var>Q</var> 高的动作挪</strong>。策略网络因此叫 <b>actor</b>。这一对合起来就是 <b>actor-critic</b>。</p>
+
+<h3>5.4 MPO：本文用的算法</h3>
+<p>论文用的是 DeepMind 自家的 <b>MPO</b>（Maximum a Posteriori Policy Optimization，最大后验策略优化），一种 actor-critic 算法。零基础可以这样理解它的两段式更新：</p>
+
+<div class="fml">
+  <b>E 步（打分）</b>：&nbsp; <var>q</var>(<var>a</var>|<var>s</var>) ∝ <var>π</var><sub>old</sub>(<var>a</var>|<var>s</var>) · exp( <var>Q</var>(<var>s</var>,<var>a</var>) / <var>η</var> )
+  <span class="lbl">用旧策略和 critic 造出一个「改进后的动作分布」，温度 η 控制改进的激进程度</span>
+</div>
+<div class="fml">
+  <b>M 步（拟合）</b>：&nbsp; <var>π</var><sub>new</sub> = argmax<sub>π</sub> &nbsp;E<sub>s</sub> E<sub><var>q</var>(<var>a</var>|<var>s</var>)</sub>[ log <var>π</var>(<var>a</var>|<var>s</var>) ] &nbsp;+&nbsp; <var>α</var> · H(<var>π</var>)
+  <span class="lbl">用加权最大似然把新策略「拉向」改进后的分布，同时保留熵（探索）</span>
+</div>
+
+<p>关键点：<b>MPO 有「信赖域」约束</b>——新旧策略不能差太远（由 <var>η</var> 和 KL 约束控制），所以训练稳定、不需要像 PPO 那样手工调裁剪系数。另外它<strong>能吃回放池（replay buffer）里的旧数据</strong>，数据效率高——这对一个「跑一次仿真要解一次逆问题」的昂贵环境来说至关重要。</p>
+
+<p class="small">上面公式是教学化的简化写法（真实 MPO 还包含温度 <var>η</var> 的 KL 自适应、非参数化 E 步投影等细节，见 Abdolmaleki et al., arXiv:1812.02256）。你只需要记住操作含义：<strong>先用 critic 给动作打分造一个「更好的分布」，再让网络去拟合它，且不许跳太远</strong>。</p>
+
+<h3>5.5 本文最巧的一招：非对称 actor-critic</h3>
+<p>这是全文最值得学的方法论创新，务必理解：</p>
+<div class="grid2">
+  <div class="card">
+    <h5>Actor（策略网络）—— 要快</h5>
+    <p style="margin:0">必须部署到真机，<strong>50 μs 内跑完</strong>，所以限制为 4 层前馈 MLP：<br>
+    输入 → 线性(256) → LayerNorm → tanh → 3 层 MLP(256, ELU) → 输出层<br>
+    参数 <b>266 280</b> 个；输出 19 维高斯分布的均值与标准差（标准差过 softplus 保证为正）。<br>
+    <b>没有循环结构、没有记忆。</b></p>
+  </div>
+  <div class="card">
+    <h5>Critic（价值网络）—— 可以任性</h5>
+    <p style="margin:0">只在训练时用，<strong>不受实时限制</strong>，所以给了更大更复杂的结构：<br>
+    输入先拼接上一步动作的 tanh 值 → <b>LSTM 256 单元</b> → 与输入拼接 → 两层 256 的 MLP → 线性层输出 <var>Q</var><br>
+    参数 <b>718 337</b> 个。<br>
+    <b>带循环记忆</b>，能处理时序、延迟、不可观测状态。</p>
+  </div>
+</div>
+<p>为什么要这样不对称？因为这两件事的要求根本冲突：真机要「小、快、确定性」；而学习要「大、能记、能推理隐藏状态」。论文做了消融实验（Extended Data Fig. 5a）：</p>
+<ul>
+  <li>把 critic 也换成和 actor 同规模的<strong>前馈</strong>网络（26.6 万参数）→ 学出来的策略<strong>明显更差</strong>。</li>
+  <li>把前馈 critic 加宽到 512 单元（92.6 万）甚至 1024 单元（342.5 万）→ <strong>仍然追不上那个更小但带 LSTM 的 critic</strong>。</li>
+</ul>
+<p>结论：<b>收益主要来自 critic 的「循环记忆」，而不是参数量的堆砌。</b>因为环境是<strong>部分可观测</strong>的（你看不到形状，只能从历史磁信号推断）、还带<strong>时延</strong>（传感器和电源都有延迟），所以「记得刚才发生了什么」比「算力更大」更有用。学到的东西最终被「蒸馏」进那个只能前馈的小 actor 里。</p>
+
+<h3>5.6 训练时随机，部署时确定</h3>
+<p>训练时用<strong>对角高斯策略</strong>输出动作，靠随机性探索不同控制方式；训练结束部署时，只取这个高斯分布的<strong>均值</strong>，得到一个确定性策略。训练过程中会持续监控这个确定性版本的质量（因为它是最终要上机的那个）。</p>
+
+<div class="key"><b>本节要点：</b>RL 解决「无标准答案但有明确好坏评价」的控制问题；MPO 是带信赖域约束、数据效率高的 actor-critic；本文用<strong>非对称结构</strong>——critic 大而带记忆（学习用），actor 小而前馈（上机用），消融证明「有记忆」比「更大」重要。</div>
+
+<!-- ===================== 6 ===================== -->
+<h2 class="ch" id="c6"><span class="num">6</span>仿真器：sim-to-real 的地基</h2>
+
+<p>RL 需要成千上万次试错，真机上不可能（一次放电成本极高、失败还可能损伤装置）。所以必须有一个<strong>足够快又足够像</strong>的仿真器。这一节讲它是怎么建的，以及「像」到什么程度。</p>
+
+<h3>6.1 物理模型三件套</h3>
+<p>论文用的仿真器叫 <b>FGE</b>（自由边界平衡演化模型，Carpanese 2021 博士论文），它同时算三件事：</p>
+<ol>
+  <li><b>导体电路模型</b>：线圈和真空室里的被动导体各是一个电路节点，电阻已知且恒定，互感用解析公式算。外部电压驱动电流变化，电流变化又互相感应。</li>
+  <li><b>等离子体平衡</b>：假设等离子体处于<strong>环向对称的力平衡</strong>——内部向外的压强梯度（∇<var>p</var>）与磁场和电流相互作用产生的洛伦兹力（<var>J</var>×<var>B</var>）相互抵消。这就是著名的 <b>Grad–Shafranov 方程</b>：
+    <div class="fml">Δ<sup>*</sup><var>ψ</var> = −<var>μ</var><sub>0</sub><var>R</var><sup>2</sup> <var>p</var>′(<var>ψ</var>) − <var>F</var>(<var>ψ</var>)<var>F</var>′(<var>ψ</var>)
+    <span class="lbl">ψ：极向磁通函数（等值线即磁面）；p(ψ)：压强剖面；F(ψ)=R·B<sub>φ</sub>：极向电流相关函数</span></div>
+  这个方程的解给出磁面形状，也就是等离子体长什么样。</li>
+  <li><b>总电流演化</b>：<var>I</var><sub>p</sub> 用一个<strong>集总参数方程</strong>（基于磁流体力学的广义欧姆定律）演化，其中等离子体总电阻 <var>R</var><sub>p</sub> 和自感 <var>L</var><sub>p</sub> 作为自由参数。</li>
+</ol>
+
+<h3>6.2 大胆的简化：不建模「输运」</h3>
+<p>真实的等离子体内部还有热和电流的扩散（输运），算这个非常贵。论文<strong>直接不算</strong>：把径向剖面参数化成多项式，其系数由 <var>I</var><sub>p</sub> 加两个自由参数约束——</p>
+<ul>
+  <li><var>β</var><sub>p</sub>：归一化压强（决定压强剖面的高度）</li>
+  <li><var>q</var><sub>A</sub>：轴心安全因子（决定电流密度的「尖峰程度」）</li>
+</ul>
+<p>这是一个大胆的取舍：<b>放弃内部的详细物理，保住「外部形状与电流的演化」这个控制最关心的部分</b>。事实证明这个保真度足够把控制器迁移到真机（第 11 节会总结为什么）。</p>
+
+<h3>6.3 传感器模型：噪声 + 延迟</h3>
+<p>真机的传感器信号要经过低通滤波和信号调理，有延迟也有噪声。论文用一个<strong>时延 + 高斯噪声</strong>模型来复刻（参数从稳态放电数据里辨识出来）。为什么这点关键？因为<strong>控制系统的稳定性很大程度上由延迟决定</strong>——如果仿真里没有延迟，学出来的策略在真机上会因为「反应太早」而振荡。</p>
+
+<h3>6.4 执行器模型：包括硬件的「怪脾气」</h3>
+<p>电源（晶闸管整流）被建模为：固定偏置 + 固定时延（都从数据辨识）+ <strong>每个回合随机变化的额外偏移</strong>。更妙的是它还刻意保留了一个真实的非线性怪现象：</p>
+<div class="note"><b>「卡零」（stuck coil）：</b>当线圈电流需要改变极性、而控制器请求的电压又太低时，电源可能卡在零输出上，持续一段时间，既影响稳定性也影响精度。这个现象很难精确建模，所以论文干脆<strong>用奖励来绕开</strong>：给「线圈电流接近 0 A」加惩罚（learned-region avoidance），策略于是学会在过零时<strong>给一个大电压快速冲过去</strong>。这就是「用奖励教 AI 避开仿真器建不准的区域」的典型例子。</div>
+
+<h3>6.5 域随机化（domain randomization）：把不确定性塞进训练</h3>
+<p>真机上有一些参数你<strong>测不准</strong>：等离子体电阻 <var>R</var><sub>p</sub>、剖面参数 <var>β</var><sub>p</sub> 和 <var>q</var><sub>A</sub>。论文的做法：</p>
+<ul>
+  <li>每个回合开始时，从实验数据确定的合理范围内<strong>独立采样</strong>这些参数（用对数均匀分布）；<var>L</var><sub>p</sub> 不采样（可由简单关系算出）。</li>
+  <li>整个回合内保持采样值不变。</li>
+  <li><b>最关键的细节：采样值不告诉智能体。</b>因为真机上你也测不到它。所以智能体被迫学一个<strong>对所有可能参数组合都管用</strong>的策略，而不是「知道真相后精调」的策略。</li>
+</ul>
+<p>论文把这种做法定名为「informed and targeted domain randomization」（有依据、有针对性的域随机化）——不是乱撒范围，而是用实验数据划出可信区间。效果直接体现在：<strong>面对外部加热注入和 H 模下的边缘局域模（ELM）扰动仍能稳住</strong>。</p>
+
+<h3>6.6 时间尺度：控制 10 kHz，仿真 50 kHz</h3>
+<p>一个容易被忽略的工程细节：策略每 0.1 ms 决策一次（10 kHz），但仿真器内部步长是 0.02 ms（50 kHz）。也就是<strong>每次策略决策后，仿真器走 5 个子步，动作在这 5 步内保持不变</strong>。中间子步的数据只用来判断终止条件，其他都丢弃。这样「控制频率」和「数值稳定性要求」就解耦了——后者可以按计算精度自由选。</p>
+
+<div class="key"><b>本节要点：</b>仿真器 = 电路模型 + Grad–Shafranov 平衡 + 集总 <var>I</var><sub>p</sub> 方程，刻意不算输运以换取速度；再加三层「现实补丁」：传感器延迟噪声、电源偏置与卡零特性、以及不告知智能体的参数随机化。这三层是把控制器搬上真机的关键。</div>
+
+<!-- ===================== 7 ===================== -->
+<h2 class="ch" id="c7"><span class="num">7</span>奖励函数：把目标翻译成数字</h2>
+
+<p>这是整个方法里最「工程手艺」的部分，也是决定成败的地方。奖励写错了，RL 会学出各种奇怪但「刷分成功」的行为。</p>
+
+<h3>7.1 三层组合管线</h3>
+<p>实验通常有多个目标要同时满足。论文用一条固定管线把它们压成一个标量：</p>
+<div class="flow">
+  <div class="box">① 每个目标算误差<br><span class="small"><var>I</var><sub>p</sub> 偏差、边界点到目标的距离…</span></div><div class="arw">→</div>
+  <div class="box">② 非线性函数映射成 0–1 的<b>质量分</b><br><span class="small">softplus / sigmoid</span></div><div class="arw">→</div>
+  <div class="box">③ 向量目标先合并<br><span class="small">combiner：加权 smooth max / 几何平均</span></div><div class="arw">→</div>
+  <div class="box">④ 各目标质量分加权组合</div><div class="arw">→</div>
+  <div class="box hi">⑤ 归一化：1 秒完美控制 = 100 分</div>
+</div>
+
+<h3>7.2 两个设计细节，藏着大智慧</h3>
+<div class="grid2">
+  <div class="card">
+    <h5>Why softplus / sigmoid</h5>
+    <p style="margin:0">如果直接用「负误差」当奖励，误差大时梯度也是线性增长，训练早期容易数值爆炸；如果用「阈值式」打分（在容差内给 1、否则 0），早期到处是 0 分，学不到东西。<br><b>softplus/sigmoid 的好处：</b>误差很大时仍给出<strong>不为零的学习信号</strong>（早期能学），误差很小时曲线变陡，<strong>鼓励继续逼近精度</strong>（后期变准）。</p>
+  </div>
+  <div class="card">
+    <h5>Why smooth max / 几何平均</h5>
+    <p style="margin:0">多个目标加权求和时，AI 容易「弃疗」某一项去刷别的项。<br><b>smooth max 与几何平均</b>会把梯度更多地分配给<strong>当前最差的那个目标</strong>——逼它先补短板，同时（因为只是「近似」max）仍鼓励所有项都变好。这是典型的「木桶效应」奖励设计。</p>
+  </div>
+</div>
+
+<h3>7.3 终止就是重罚</h3>
+<p>触发终止条件（撞壁、撞限制器、线圈电流超限、<var>q</var> 太小、仿真发散等）时，直接给大负奖励并结束回合。归一化后「满分 100」的尺子下，这种惩罚会让该回合总分为负——策略会以极快的速度学会远离这些边界。</p>
+
+<h3>7.4 「最小指定」原则</h3>
+<p>论文强调一句很重要的话：<strong>好的奖励函数应当「最小指定」</strong>——只说你想要什么结果，不说怎么做，把最大自由度留给算法。这句话在第 7.5 节的「涌现行为」里得到了漂亮验证。</p>
+
+<h3>7.5 AI 自己发现的四个「聪明做法」</h3>
+<p>论文在 Methods 的「Further findings」里列了几个没被要求、但自己冒出来的行为，这是全文最有意思的部分之一：</p>
+<table>
+  <thead><tr><th>现象</th><th>发生了什么</th><th>说明什么</th></tr></thead>
+  <tbody>
+    <tr><td><b>自己选了圆位形</b></td><td>当只要求「保持位置和电流」，不给任何形状目标时，策略主动把等离子体压成<strong>低拉长圆位形</strong>——因为这样垂直不稳定模式被消除（<var>γ</var>&lt;0），最省力</td><td>它发现了物理上正确的「省事解」，而不是随便糊一个</td></tr>
+    <tr><td><b>混用 OH 与 PF 线圈</b></td><td>传统架构假设「感应电压由 OH 线圈提供、形状由 PF 线圈负责」，严格分工。策略却<strong>灵活混用</strong>两者（用 E 线圈做出和 OH001 一样的效果）</td><td>打破了人为的结构性假设，找到更自由的解</td></tr>
+    <tr><td><b>过零时猛给电压</b></td><td>加了「远离 0 A」的奖励后，策略学会在电流换向时<strong>输出高电压快速穿越</strong>，避开电源卡死区</td><td>能学会规避硬件的非理想特性</td></tr>
+    <tr><td><b>避开真空区的 X 点</b></td><td>加了一项「别在等离子体外产生 X 点」的奖励后，位形明显改善（有些 X 点会带来不希望的磁拓扑）</td><td>可以用高层奖励注入专家的物理直觉</td></tr>
+  </tbody>
+</table>
+<p class="small">附带一个反例：由于策略用了 E 线圈代替 OH 线圈，会在机器结构上产生电磁力。于是后续实验里追加了一项「两个 OH 线圈电流保持接近」的奖励来纠正。<b>奖励工程是迭代的——你总是在发现 AI 找到了你没预料到的「捷径」之后补规则。</b></p>
+
+<h3>7.6 形状目标长什么样</h3>
+<p>目标边界先由形状生成器（FBT 代码）产生或手工指定，然后规范化为 32 个等间距样条点送进策略；<strong>事后评估</strong>时则把重建出的 LCFS 取 32 个等角点、再用样条规范化为 128 个等距点，逐点算到目标多边形的最短距离，取这些距离的 RMSE。这套评估口径很重要，第 10 节的「0.75 cm」就是这么来的。</p>
+
+<div class="key"><b>本节要点：</b>奖励管线 = 误差 → 质量分（softplus/sigmoid）→ 合并（smooth max/几何平均）→ 加权 → 归一化 100/秒；越界给大负奖励；原则是「最小指定」，让算法自己找实现方式——它确实找到了人类没预设的更优解。</div>
+
+<!-- ===================== 8 ===================== -->
+<h2 class="ch" id="c8"><span class="num">8</span>训练流程与算力账</h2>
+
+<h3>8.1 分布式架构：一个人学，五千人练</h3>
+<p>强化学习是「数据饥渴」的，而这里的每一条数据都要解一次 Grad–Shafranov 方程，比 Atari 游戏贵了几个数量级。论文的解法是<strong>大规模并行采样</strong>：</p>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-label="分布式训练架构示意">
+  <defs><marker id="a2" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="#5c6673"/></marker></defs>
+  <!-- actors -->
+  <g>
+    <rect x="14" y="26" width="176" height="24" rx="5" fill="#e7f1f0" stroke="#9dc6c4"/>
+    <rect x="14" y="58" width="176" height="24" rx="5" fill="#e7f1f0" stroke="#9dc6c4"/>
+    <rect x="14" y="90" width="176" height="24" rx="5" fill="#e7f1f0" stroke="#9dc6c4"/>
+    <rect x="14" y="140" width="176" height="60" rx="8" fill="#f6f4ef" stroke="#d9d4c9" stroke-dasharray="4 3"/>
+    <text x="30" y="86" font-size="12.5" fill="#0d6b6b">Actor × 5000</text>
+    <text x="30" y="46" font-size="11" fill="#3d4650">每个 actor 跑一份 FGE 仿真器</text>
+    <text x="30" y="78" font-size="11" fill="#3d4650">用当前策略与环境交互</text>
+    <text x="30" y="110" font-size="11" fill="#3d4650">产生 (o, a, r, o′) 数据</text>
+    <text x="24" y="165" font-size="11.5" fill="#5c6673">并行越多 → 墙钟训练时间越短</text>
+    <text x="24" y="185" font-size="11.5" fill="#5c6673">（消融：减少 actor 仍可达相近</text>
+    <text x="24" y="200" font-size="11.5" fill="#5c6673">  水平，但训练更久）</text>
+  </g>
+  <!-- buffer -->
+  <g>
+    <rect x="240" y="56" width="150" height="90" rx="8" fill="#fff" stroke="#b6b1a7"/>
+    <text x="315" y="86" font-size="12.5" text-anchor="middle" fill="#1b1f24" font-weight="600">Replay Buffer</text>
+    <text x="315" y="106" font-size="11" text-anchor="middle" fill="#5c6673">（Reverb，有限容量 FIFO）</text>
+    <text x="315" y="126" font-size="11" text-anchor="middle" fill="#5c6673">随机采样「轨迹片段」用于学习</text>
+  </g>
+  <!-- learner -->
+  <g>
+    <rect x="452" y="52" width="180" height="98" rx="8" fill="#fbf0eb" stroke="#e2bcae"/>
+    <text x="542" y="80" font-size="12.5" text-anchor="middle" fill="#a8431f" font-weight="600">Learner（TPU）</text>
+    <text x="542" y="100" font-size="11" text-anchor="middle" fill="#3d4650">MPO 更新 actor 与 critic</text>
+    <text x="542" y="118" font-size="11" text-anchor="middle" fill="#3d4650">unroll 64 步，batch 256</text>
+    <text x="542" y="136" font-size="11" text-anchor="middle" fill="#3d4650">折扣 γ = 0.99</text>
+  </g>
+  <!-- arrows -->
+  <path d="M196,88 L232,88" stroke="#5c6673" stroke-width="1.6" marker-end="url(#a2)"/>
+  <path d="M396,100 L444,100" stroke="#5c6673" stroke-width="1.6" marker-end="url(#a2)"/>
+  <path d="M542,42 C 542,10 250,6 106,20" fill="none" stroke="#8aa9b8" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#a2)"/>
+  <text x="330" y="20" font-size="11.5" fill="#5d7d8c">更新后的策略参数同步回每个 actor</text>
+  <text x="532" y="200" font-size="11.5" fill="#5c6673">→ 训练 1–3 天出新策略</text>
+</svg>
+<figcaption>训练架构（示意）。单一 learner 在 TPU 上执行 MPO 更新；数千个 actor 各自持有一份物理仿真器并行采样；数据经 replay buffer 汇入 learner，策略参数再广播回去。论文实际用了 5 000 个 actor。</figcaption>
+</figure>
+
+<h3>8.2 关键训练设置</h3>
+<table>
+  <thead><tr><th>项目</th><th>设置</th><th>为什么这么设</th></tr></thead>
+  <tbody>
+    <tr><td>回合长度</td><td>普通 1 s；部分 0.5 s；液滴 0.2 s</td><td>覆盖完整放电阶段，同时控制单次仿真成本</td></tr>
+    <tr><td>回合起点</td><td>由 TCV 历史实验重建出的「交接时刻」平衡态</td><td>让训练分布对齐真机接手时的状态</td></tr>
+    <tr><td>unroll 长度</td><td>64 步</td><td>太长显存/计算吃不消，太短学不到长时程依赖</td></tr>
+    <tr><td>batch</td><td>256</td><td>常规选择</td></tr>
+    <tr><td>折扣 γ</td><td>0.99</td><td>10 kHz 下有效视野约 0.1 s 量级，长时程目标靠「目标轨迹已在观测里」解决</td></tr>
+    <tr><td>权重初始化</td><td>截断正态，按输入数量缩放；策略<strong>最后一层缩放 ×0.0001</strong></td><td>最后一层输出很小 → 初始策略近似零动作，避免一上手就炸</td></tr>
+  </tbody>
+</table>
+
+<h3>8.3 为什么不用 TCV 的历史数据训练</h3>
+<p>论文专门讨论了这件事，答案是<strong>三个理由</strong>：</p>
+<ul>
+  <li><b>多样性不足</b>：TCV 虽然灵活，但历史数据仍集中在已做过的位形上。</li>
+  <li><b>解不唯一</b>：同一个等离子体位形可以由多种线圈电压配置实现，数据里没有「唯一正确的动作」可学。</li>
+  <li><b>新位形没数据</b>：本文最有价值的部分恰恰是<strong>不存在的位形</strong>（液滴、雪花）。没数据就没法学，而仿真器可以直接为它们生成动力学。</li>
+</ul>
+<p>还有一个隐蔽的鸡生蛋问题：<strong>采集有用数据本身需要一个还不错的策略</strong>。所以从零靠真机数据学控制在这里不现实。</p>
+
+<div class="key"><b>本节要点：</b>「1 个 learner + 5 000 个并行仿真器 + 回放池」是这套方法能跑起来的基础设施；训练超参很常规，真正非标准的是<strong>把仿真器当数据源</strong>这一选择。</div>
+
+<!-- ===================== 9 ===================== -->
+<h2 class="ch" id="c9"><span class="num">9</span>部署：50 微秒的生死线</h2>
+
+<p>训练出策略只是走到一半，能不能在真机上<strong>准时</strong>跑完是另一个工程问题。这一节是很多 RL 论文跳过、而本文做得很扎实的部分。</p>
+
+<h3>9.1 从随机到确定</h3>
+<p>训练时的随机策略（高斯分布）只用于探索；最终部署的是它的<strong>均值</strong>，即一个确定性函数：输入观测 → 输出 19 个电压。训练期间会持续评估这个确定性版本的表现，避免「训练指标很好、确定性版本很烂」。</p>
+
+<h3>9.2 编译成实时二进制</h3>
+<ol>
+  <li><strong>剪枝</strong>：去掉部署用不到的计算（比如探索用的标准差分支、多余权重）。</li>
+  <li><strong>用 tfcompile 编译</strong>成二进制代码，尽量减少依赖（不跑 TensorFlow 运行时）。</li>
+  <li><strong>为 CPU 缓存优化</strong>：网络特意设计得足够小，能整个装进控制计算机 CPU 的 L2 缓存，并启用向量化指令。</li>
+  <li><strong>把目标轨迹一起编进二进制</strong>，省掉运行时读文件的开销（作者也提到将来可以从外部动态提供目标）。</li>
+  <li><strong>自动化基准测试</strong>：每个编译好的策略在上机前都跑一遍完整计时测试，确保<strong>稳定</strong>满足时限（不是「平均 50 μs」，而是每次都不超）。</li>
+</ol>
+
+<div class="note"><b>50 μs 是什么概念？</b>TCV 控制周期是 10 kHz（100 μs），其中一半要留给其他信号处理和记录，所以留给策略推理的只有 50 μs。而 TCV 控制计算机是<strong>与训练集群不同的处理器架构</strong>，所以还必须保证推理的<strong>数值精度</strong>在迁移后依然够用。这两条约束共同「反推」出了策略网络的结构：4 层、26 万参数、纯前馈、无归一化之外的复杂算子。</div>
+
+<h3>9.3 实验怎么跑</h3>
+<div class="flow">
+  <div class="box">传统控制器完成击穿 + 初始爬升</div><div class="arw">→</div>
+  <div class="box hi">t = 0.0872 s 「交接」</div><div class="arw">→</div>
+  <div class="box">AI 接管 19 个线圈，执行训练时的目标轨迹</div><div class="arw">→</div>
+  <div class="box">结束后用 LIUQE 离线重建，算指标</div>
+</div>
+<p>注意最后一步：<strong>LIUQE 平衡重建在本文里只用于「事后评估」和「提供训练初始条件」，不再承担实时观测器的角色</strong>。这是与传统架构的关键区别——形状估计被网络内化了，实时计算负担大幅下降。</p>
+
+<!-- ===================== 10 ===================== -->
+<h2 class="ch" id="c10"><span class="num">10</span>实验结果逐项读</h2>
+
+<p>本文做了三类实验：<b>①基本能力</b>（能不能稳住电流/位置/形状）、<b>②高级位形</b>（能不能做出科学上有价值的新形状）、<b>③全新位形</b>（能不能做没人做过的事）。</p>
+
+<h3>10.1 基本能力：一次放电里做完六件事</h3>
+<p>Fig. 2 的实验像一场「体检」，把一次完整放电要经历的动作串成一条时间线：</p>
+<table>
+  <thead><tr><th>阶段</th><th>任务</th><th>难度点</th></tr></thead>
+  <tbody>
+    <tr><td>1. 接手</td><td>从 0.0872 s 交接，把 <var>I</var><sub>p</sub> 稳在 −110 kA</td><td>交接瞬间有扰动，必须立刻稳住</td></tr>
+    <tr><td>2. 升流</td><td><var>I</var><sub>p</sub> 升到 −150 kA</td><td>电流变化会感应出涡流、扰动形状</td></tr>
+    <tr><td>3. 拉长</td><td><var>κ</var> 从 1.24 拉到 1.44，垂直不稳定增长率升到 150 Hz</td><td>同时要抑制刚开始变强的垂直不稳定</td></tr>
+    <tr><td>4. 位移</td><td>竖直方向平移 10 cm</td><td>位置与形状耦合，移动会破坏形状</td></tr>
+    <tr><td>5. 偏滤器化</td><td>转入偏滤器位形，并控制<strong>活性 X 点</strong>的位置</td><td>X 点位置对线圈电流极敏感，是控制难点</td></tr>
+    <tr><td>6. 收尾</td><td>回到交接状态，<var>I</var><sub>p</sub> 降到 −70 kA 安全关断</td><td>降流阶段极易失稳</td></tr>
+  </tbody>
+</table>
+<p>论文给的目标线是合理的工程要求：电流误差 <b>&lt;5 kA</b>（最终目标的 3%）、形状误差 <b>&lt;2 cm</b>（真空室半宽的 8%）。实际结果：</p>
+<table>
+  <thead><tr><th>阶段</th><th>电流 RMSE</th><th>形状 RMSE</th></tr></thead>
+  <tbody>
+    <tr><td>限制器相（0.1–0.45 s）</td><td>0.71 kA（目标的 0.59%）</td><td>0.78 cm（真空室半宽的 3%）</td></tr>
+    <tr><td>偏滤器相（0.55–0.8 s）</td><td>0.28 kA（0.2%）</td><td>0.53 cm（2.1%）</td></tr>
+    <tr><td><b>全窗口（0.1–1.0 s）</b></td><td><b>0.62 kA（0.47%）</b></td><td><b>0.75 cm（2.9%）</b></td></tr>
+  </tbody>
+</table>
+<p><span class="tag">怎么读</span>别只看数字可爱，要看它<strong>远优于目标线</strong>（0.47% vs 3%；2.9% vs 8%），而且这是<strong>零样本上真机</strong>、没有在真机上微调过的结果。另外论文提到：用作参照的离线平衡重建本身的视觉精度约 1 cm，也就是说 0.75 cm 的误差已经接近评估方法的分辨率——<b>测量口径本身成了瓶颈</b>。</p>
+
+<h3>10.2 四个高级位形</h3>
+<p>Fig. 3 的四个演示各自训练了一个策略（架构、训练流程完全相同，<strong>只改奖励函数的配置</strong>）：</p>
+<table>
+  <thead><tr><th>演示</th><th>目标</th><th>结果（RMSE）</th><th>看点</th></tr></thead>
+  <tbody>
+    <tr><td><b>a. 高拉长</b></td><td><var>κ</var> = 1.9，<var>γ</var> &gt; 1.4 kHz</td><td><var>κ</var>: 0.018；<var>I</var><sub>p</sub>: 1.2 kA；形状: 1.6 cm</td><td>用 10 kHz 控制 1.4 kHz 的不稳定性——控制带宽只有不稳定速率的 7 倍，仍稳住了</td></tr>
+    <tr><td><b>b. ITER 相似形 + 加热</b></td><td>按 ITER 提案轨迹控制，加中性束注入进 H 模，<var>β</var><sub>p</sub> 升到 1.12</td><td><var>I</var><sub>p</sub>: 2.6 kA；形状: 1.4 cm</td><td>加热会显著改变等离子体性质，策略没被重训也扛住了（域随机化的功劳）</td></tr>
+    <tr><td><b>c. 负三角形变</b></td><td><var>δ</var> = −0.8 的偏滤器位形，上下各一个 X 点</td><td><var>δ</var>: 0.070；<var>I</var><sub>p</sub>: 3.5 kA；形状: 1.3 cm</td><td>这是聚变界正在研究的先进位形，论文证明「可以几小时内直接做出来」</td></tr>
+    <tr><td><b>d. 雪花位形</b></td><td>先建 X 点间距 34 cm 的雪花，再把远 X 点拉近到 6.6 cm</td><td>X 点合计: 3.7 cm；<var>I</var><sub>p</sub>: 0.50 kA；形状: 0.65 cm</td><td>时变、多目标、强耦合——最能体现「单网络多目标」优势的一项</td></tr>
+  </tbody>
+</table>
+
+<h3>10.3 最惊艳的一项：两个等离子体同时存在</h3>
+<p>Fig. 4 的「液滴（droplets）」实验：真空室里<strong>同时维持两个独立等离子体</strong>，各自有电流、都要被控制，整个 200 ms 控制窗口内都稳住了，并且两个域的电流都被升到目标值。</p>
+<p>作者的评价很诚实：传统方法<strong>大概也能做到</strong>，但需要投入大量精力去设计前馈线圈程序、实现实时估计器、调 PID 增益，然后才能在等离子体建立后接手。而本文的做法是——<strong>把仿真的初始交接状态改成液滴的形态，再写一条「保持两个液滴位置稳定、同时升域内电流」的奖励</strong>。就这两件事。</p>
+<div class="key"><b>这才是全文真正的论点：</b>不是「AI 能控制托卡马克」，而是<strong>「把新控制任务的上手成本从数周降到改写一条奖励 + 训练 1–3 天」</strong>。</div>
+
+<h3>10.4 重复性检查</h3>
+<p>Extended Data Fig. 3 用同一个策略跑了两次实验（shot 70599 与 70600），在加热开启前的窗口里两条轨迹高度一致，形状参数（<var>κ</var>、<var>δ</var>）和误差都接近。这说明：<strong>确定性策略 + 现成的环境，可靠性可复现</strong>，而不是碰运气。加热打开之后两条轨迹才分开——这也合理，因为加热引入了训练分布之外的新动力学。</p>
+
+<h3>10.5 论文自己承认的瑕疵</h3>
+<ul>
+  <li><b>稳态误差</b>：某些量（如 <var>κ</var>）会稳定地偏离目标一点点。作者的解释是前馈（非循环）策略缺少积分作用，未来想改成循环策略来消除。</li>
+  <li><b>无法保证避免破裂（disruption）</b>：训练里会避开会触发终止条件的区域，但没有形式化保证。</li>
+  <li><b>可解释性</b>：网络内部发生了什么，需要靠事后分析线圈电流曲线来推理。</li>
+</ul>
+
+<!-- ===================== 11 ===================== -->
+<h2 class="ch" id="c11"><span class="num">11</span>凭什么能从仿真搬到真机</h2>
+
+<p>这是全文方法论价值最高的部分。论文自己在 Discussion 里列了做成这件事需要的七项工作，我把它整理成一张「sim-to-real 检查清单」——这套清单<strong>可以搬到任何「物理仿真 + 强化学习」的工业问题上</strong>（矿山无人驾驶、机器人、电网控制、化工过程控制都适用）。</p>
+
+<table>
+  <thead><tr><th>#</th><th>要素</th><th>本论文怎么做</th><th>可迁移的一般原则</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>足够准的仿真器</td><td>FGE 自由边界平衡演化模型</td><td>仿真只需在<strong>控制相关的时间尺度与观测量</strong>上准，不必全物理准</td></tr>
+    <tr><td>2</td><td>精度/复杂度权衡</td><td>不算输运，剖面参数化；吸附/离面等细节舍弃</td><td>明确「哪些不精确可以容忍」，先做敏感性分析</td></tr>
+    <tr><td>3</td><td>传感器与执行器建模</td><td>低通+时延+噪声；电源偏置+时延+随机偏移+卡零非线形</td><td>延迟与噪声决定稳定性，<strong>必须建模</strong>，不能只建「理想反馈」</td></tr>
+    <tr><td>4</td><td>真实的工况变化</td><td>用实验数据划定范围做域随机化，且不告知智能体</td><td>随机化的范围要有依据；<strong>不可测的参数就别给观测</strong>，逼策略鲁棒</td></tr>
+    <tr><td>5</td><td>数据高效的算法</td><td>MPO + 回放池 + 5000 并行 actor</td><td>环境贵时优先选「能用旧数据」的 off-policy 算法</td></tr>
+    <tr><td>6</td><td>非对称 actor-critic</td><td>critic 大且带 LSTM，actor 小且前馈</td><td>把「学习能力」和「部署约束」解耦，别让部署约束拖累学习</td></tr>
+    <tr><td>7</td><td>实时部署链路</td><td>剪枝 → tfcompile → 缓存优化 → 自动化计时基准</td><td>把「时限」当成硬需求写进设计，而非最后再优化</td></tr>
+  </tbody>
+</table>
+
+<h3>11.1 一个容易被低估的细节：用奖励替代建模</h3>
+<p>整个方法里反复出现同一种手法：<strong>当某个现象难以在仿真里准确建模时，不要硬建，改用奖励/终止条件绕开</strong>。</p>
+<ul>
+  <li>电源过零卡死建不准 → 奖励「远离 0 A」。</li>
+  <li>仿真在极高位形下不可信 → 终止条件拦住。</li>
+  <li>不希望真空区出现 X 点 → 奖励惩罚。</li>
+  <li>不希望对机器结构产生电磁力 → 奖励「两个 OH 线圈电流接近」。</li>
+</ul>
+<p>这是把「建模难题」转成「优化目标」的思路，非常实用。</p>
+
+<!-- ===================== 12 ===================== -->
+<h2 class="ch" id="c12"><span class="num">12</span>局限、风险与后续方向</h2>
+
+<h3>12.1 硬性局限（论文自己承认的）</h3>
+<ul>
+  <li><b>起步仍靠传统控制器。</b>等离子体击穿和初始电流爬升必须由现成的传统控制器完成，AI 在固定时刻「接手」。所以它补的是「稳态与位形演化」这一段，不是全流程。</li>
+  <li><b>没有形式化稳定性/安全性保证。</b>这一点在控制学界的批评里出现最多。传统 PID 可以用增益裕度、线性化分析来论证稳定；神经网络是黑箱，只能说「实验上没崩」。作者把「量化鲁棒性」列为后续工作的第一条。</li>
+  <li><b>物理保真度有限。</b>不含输运、不含压强与电流剖面的自洽演化，因此无法优化真正的聚变性能（如能量约束时间），只能控形状与电流。</li>
+  <li><b>不能保证避免破裂。</b>论文明确说，如果目标装置不能承受某些类型的破裂，实验时必须准备兜底控制器或连锁保护层（machine-protection layer）。</li>
+  <li><b>每个任务都要单独训练一个策略。</b>「零样本」指的是「仿真→真机零样本」，而不是「一个策略通吃所有位形」。换位形就要重训（虽然只要 1–3 天）。</li>
+  <li><b>算力门槛。</b>5 000 个并行仿真器 + TPU，不是普通实验室能轻松复制的；不过作者用消融说明，简单任务上大幅减少 actor 也能达到相近效果。</li>
+  <li><b>稳态误差。</b>纯前馈策略缺少积分项，个别目标会长期偏一点。</li>
+</ul>
+
+<h3>12.2 媒体叙事 vs 论文实际</h3>
+<table>
+  <thead><tr><th>常见说法</th><th>更准确的说法</th></tr></thead>
+  <tbody>
+    <tr><td>「AI 实现了核聚变」</td><td>AI 学会了<strong>磁约束控制</strong>这一子系统；聚变本身在 TCV 上是既有的</td></tr>
+    <tr><td>「AI 代替了物理学家」</td><td>物理建模、仿真器、奖励设计、安全边界全是人做的；AI 取代的是「调参和位形迭代」这类手工活</td></tr>
+    <tr><td>「可以上 ITER 了」</td><td>论文讨论了迁移条件（改仿真器参数、改奖励与目标、需要中央控制计算机与保护层），但目前只在 TCV 上验证过</td></tr>
+    <tr><td>「黑箱不可靠」</td><td>确实是主要质疑点；本文用仿真基准 + 在线监控 + 保护层缓解，但没有理论保证</td></tr>
+  </tbody>
+</table>
+
+<h3>12.3 作者展望的方向</h3>
+<ul>
+  <li><b>鲁棒性量化</b>：用非线性动力学分析、安全强化学习等方法给出稳定性论证（引用 Berkenkamp、Wabersich 等工作）。</li>
+  <li><b>更快训练</b>：多保真学习（multi-fidelity）、多目标策略优化（arXiv:2106.08199），提高数据复用率。</li>
+  <li><b>更丰富的目标</b>：把热负荷、磁通膨胀（flux expansion）等纳入奖励，用 critic 的「特权信息」避免需要实时观测器。</li>
+  <li><b>更完整的物理</b>：耦合压强/电流剖面演化的仿真器，从而优化全局性能而非仅几何。</li>
+  <li><b>反向设计装置</b>：把等离子体位形、传感器布局、执行器、壁设计、热负荷一起联合优化——「先算控制器，再造机器」。</li>
+</ul>
+
+<!-- ===================== 13 ===================== -->
+<h2 class="ch" id="c13"><span class="num">13</span>一页速查表 + 术语表</h2>
+
+<h3>13.1 论文骨架一页纸</h3>
+<table>
+  <thead><tr><th>环节</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>问题</td><td>托卡马克的磁控制：靠 19 个线圈把等离子体电流/位置/形状维持在目标上，10 kHz 决策</td></tr>
+    <tr><td>痛点</td><td>传统「前馈逆问题 + 多个 PID + 实时平衡重建」换一个位形就要重来一遍，成本高、周期长</td></tr>
+    <tr><td>方法</td><td>在自由边界仿真器（FGE）里用 MPO 训练一个 RL 策略；非对称 actor-critic；域随机化；奖励最小指定</td></tr>
+    <tr><td>执行</td><td>92 维磁测量 + 目标轨迹 → 4 层 MLP（26.6 万参数）→ 19 个线圈电压；编译成 50 μs 内跑完的二进制</td></tr>
+    <tr><td>结果</td><td>基本能力：0.62 kA / 0.75 cm；高拉长 <var>κ</var>=1.9（<var>γ</var>&gt;1.4 kHz）；ITER 相似形 + H 模；负三角 −0.8；雪花 X 点 34→6.6 cm；液滴双等离子体 200 ms</td></tr>
+    <tr><td>意义</td><td>验证了「学习型控制器可以在真实聚变装置上零样本工作」，把新位形的开发周期从数周压到几天</td></tr>
+    <tr><td>局限</td><td>无形式化保证、依赖传统控制器起步、物理保真度有限（无输运）、每任务单独训练、算力门槛高</td></tr>
+  </tbody>
+</table>
+
+<h3>13.2 术语表</h3>
+<table>
+  <thead><tr><th>术语</th><th>一句话解释</th></tr></thead>
+  <tbody>
+    <tr><td>托卡马克 / Tokamak</td><td>环形磁约束聚变装置，靠环向场 + 等离子体电流产生的极向场形成螺旋磁面</td></tr>
+    <tr><td>LCFS（最外闭合磁面）</td><td>把等离子体包住的最外一层闭合磁面，就是「等离子体边界」</td></tr>
+    <tr><td>X 点</td><td>磁面交叉形成的零点，磁力线在此开口，用于把热量导向偏滤器靶板</td></tr>
+    <tr><td>偏滤器 / divertor</td><td>带走粒子和热量的结构；对应「偏滤器位形」有 X 点</td></tr>
+    <tr><td>拉长比 κ</td><td>截面高宽比。越大约束越好，也越垂直不稳定</td></tr>
+    <tr><td>三角形变 δ</td><td>截面的 D 形程度，负值叫负三角形变</td></tr>
+    <tr><td>垂直不稳定</td><td>拉长等离子体在竖直方向的自发失稳，靠主动控制压制，增长率 γ 可达 kHz 量级</td></tr>
+    <tr><td>βp / qA</td><td>归一化压强 / 轴心安全因子，本文中作为剖面自由参数</td></tr>
+    <tr><td>Grad–Shafranov 方程</td><td>描述环向对称等离子体平衡的椭圆型方程，解给出磁面形状</td></tr>
+    <tr><td>平衡重建（LIUQE）</td><td>从磁测量反推等离子体平衡/边界的逆问题求解器，传统架构中需实时运行</td></tr>
+    <tr><td>handover（交接）</td><td>本实验中 t = 0.0872 s，从传统控制器切到 AI 的时刻</td></tr>
+    <tr><td>MPO</td><td>最大后验策略优化，带信赖域约束的 actor-critic 算法，可用回放数据</td></tr>
+    <tr><td>域随机化</td><td>训练时随机化不可测物理参数，迫使策略鲁棒</td></tr>
+    <tr><td>learned-region avoidance</td><td>用奖励/终止条件让策略避开仿真器建不准的区域</td></tr>
+    <tr><td>zero-shot（零样本）</td><td>仿真里训好直接上真机，不用真机数据微调</td></tr>
+    <tr><td>disruption（破裂）</td><td>等离子体在毫秒内崩掉，可能损伤装置</td></tr>
+    <tr><td>ELM / H 模</td><td>高约束模式及其边缘局域模扰动，是高性能运行状态</td></tr>
+    <tr><td>snowflake（雪花位形）</td><td>两个 X 点极靠近的位形，能把热流分摊到多条腿</td></tr>
+  </tbody>
+</table>
+
+<!-- ===================== 14 ===================== -->
+<h2 class="ch" id="c14"><span class="num">14</span>自测题</h2>
+<p class="small">先自己答，再展开对答案。</p>
+
+<div class="quiz">
+  <p class="q">1. 为什么本文的控制器必须做成「小而无记忆」的前馈网络，而 critic 却可以用大的 LSTM？</p>
+  <p class="a">答：actor 要部署到 TCV 控制计算机上，在 10 kHz 周期里只有 50 μs 可用于推理，所以必须小、快、且能编译成无依赖二进制；critic 只在训练时用，没有实时约束，因此可以用 LSTM 处理部分可观测、存在时延的非马尔可夫性。消融实验显示，把 critic 换成同样大小的前馈网络性能明显下降，加宽前馈 critic 也追不上——收益主要来自「记忆」而非参数量。</p>
+
+  <p class="q">2. 拉长比 κ 越高，等离子体性能越好，那为什么不直接拉到 3？</p>
+  <p class="a">答：垂直不稳定性增长率随 κ 迅速上升。本文 κ=1.44 时 γ≈150 Hz，κ=1.9 时 γ&gt;1.4 kHz，而控制频率只有 10 kHz。再往上拉，控制带宽就不够用了，需要更强的主动控制甚至不同的线圈配置，且破裂风险上升。</p>
+
+  <p class="q">3. 仿真里的「卡零（stuck coil）」现象为什么不用建模解决，而用奖励解决？</p>
+  <p class="a">答：它是电源的强非线性行为，精确建模代价高、可靠性低。改成「惩罚线圈电流接近 0 A」的奖励项后，策略自己学会在过零时给大电压快速穿越。这体现了本文的核心工程哲学：难建模的现象用奖励/终止条件绕开。</p>
+
+  <p class="q">4. 域随机化时为什么故意不把采样到的 βp、qA、Rp 告诉智能体？</p>
+  <p class="a">答：因为真机上这些量测不到。如果作为观测给出，网络会依赖这个「作弊信息」，到真机上输入不匹配直接失效。隐藏它，等于强制策略学出对这些参数不敏感的控制律。</p>
+
+  <p class="q">5. 「零样本迁移」具体指什么？它不包含什么？</p>
+  <p class="a">答：指策略在仿真里训练完成后，直接把同一份权重部署到 TCV，<strong>没有用任何真机数据做微调</strong>，实验成功。它不包含：不用传统控制器做击穿与初始爬升、不需要为每个位形单独训练、不需要机器保护层。</p>
+
+  <p class="q">6. 形状误差 0.75 cm 这个数字，为什么作者还提到「1 cm」？</p>
+  <p class="a">答：因为评估是用离线平衡重建（LIUQE）得到边界后与目标比较，而这个重建本身相对视觉重建的典型精度约 1 cm。也就是说误差已接近测量口径的分辨率，进一步降低数字的意义有限。</p>
+
+  <p class="q">7. 奖励里的 combiner 为什么用 smooth max 或几何平均，而不是简单加权求和？</p>
+  <p class="a">答：加权求和容易让智能体牺牲某一项去最大化其他项。smooth max/几何平均把更多梯度分配给当前最差的目标（木桶效应），促使所有目标同步提升。</p>
+
+  <p class="q">8. 传统架构中 LIUQE 扮演什么角色？本文里它还用吗？</p>
+  <p class="a">答：传统架构中 LIUQE 是<strong>实时</strong>平衡重建，作为形状观测器闭合形状反馈环。本文里它只用于离线事后评估和提供训练的初始条件——实时状态估计被内化进策略网络。</p>
+
+  <p class="q">9. 为什么作者不直接用 TCV 的历史实验数据训练策略？</p>
+  <p class="a">答：三个原因：数据多样性不足；同一目标位形可由多种线圈配置实现（解不唯一，缺少确定的动作标签）；最关键的是新位形（雪花、液滴）没有历史数据。另外采数据本身需要好策略（鸡生蛋）。</p>
+
+  <p class="q">10. 如果把这套方法搬到另一个托卡马克，需要改什么？</p>
+  <p class="a">答：①仿真器参数（线圈/真空室/限制器的位置与电学性质、传感器与执行器的量程/噪声/延迟）；②工况范围（剖面参数的合理区间）；③奖励与目标（匹配新几何与期望位形）。学习算法本身基本不用改——输入输出层维度会自动适配。部署侧还需要足够的中央控制算力，以及击穿阶段的传统控制器和破裂保护层。</p>
+</div>
+
+<div class="footer">
+<p><b>原文</b>：Degrave, J., Felici, F., Buchli, J. et al. Magnetic control of tokamak plasmas through deep reinforcement learning. <i>Nature</i> <b>602</b>, 414–419 (2022). https://doi.org/10.1038/s41586-021-04301-9（CC BY 4.0，可自由转载引用）</p>
+<p><b>延伸阅读（按重要性）</b>：Abdolmaleki et al., <i>Relative Entropy Regularized Policy Iteration</i>（MPO 原始论文，arXiv:1812.02256）；Carpanese, <i>Development of Free-boundary Equilibrium and Transport Solvers…</i>（FGE 仿真器，EPFL 博士论文 2021）；De Tommasi, <i>Plasma magnetic control in tokamak devices</i>（传统磁控制综述，J. Fusion Energy 2019）；Freidberg, <i>Plasma Physics and Fusion Energy</i>（托卡马克物理教科书）。</p>
+<p class="small">本教程为阅读辅助材料，数字与结论均取自上述论文正文、方法与扩展数据；文中示意图为教学示意，非论文原图、非等比例。</p>
+</div>
+</main>
+</div>
+</body>
+</html>
