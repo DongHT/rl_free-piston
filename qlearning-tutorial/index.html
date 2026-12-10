@@ -1,0 +1,1293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-learning 从零讲起 · 交互页</title>
+<style>
+  :root{
+    --ink:#1f2a36; --mute:#6e7a8a; --line:#dfe4ea; --bg:#fbfcfd;
+    --blue:#0f4c81; --red:#a4262c; --green:#2e6b4f; --orange:#c2700a; --card:#fff;
+    --shadow:0 1px 2px rgba(31,42,54,.06),0 8px 24px rgba(31,42,54,.06);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.7 "Microsoft YaHei","PingFang SC",sans-serif}
+  .topbar{position:fixed;top:0;left:0;right:0;height:52px;display:flex;align-items:center;gap:14px;
+    padding:0 18px;background:rgba(251,252,253,.96);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);z-index:30}
+  .topbar .brand{font-size:13.5px;font-weight:700;white-space:nowrap}
+  .topbar .brand i{font-style:normal;color:var(--blue)}
+  .topbar nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+  .topbar nav::-webkit-scrollbar{height:0}
+  .topbar nav a{color:var(--mute);text-decoration:none;font-size:13px;padding:5px 9px;
+    border-radius:7px;white-space:nowrap}
+  .topbar nav a:hover{background:#eef2f7;color:var(--blue)}
+  .topbar nav a.on{background:#e8eff6;color:var(--blue);font-weight:600}
+  aside.toc{position:fixed;top:52px;left:0;bottom:0;width:198px;padding:20px 10px;overflow:auto;
+    background:#fff;border-right:1px solid var(--line);z-index:20;display:none}
+  aside.toc .h{font-size:11px;letter-spacing:.16em;color:#9aa6b4;font-weight:600;margin:0 0 10px 12px}
+  aside.toc a{display:block;text-decoration:none;color:var(--mute);padding:7px 10px;border-radius:8px;
+    border-left:2px solid transparent;font-size:13px;line-height:1.35}
+  aside.toc a b{display:block;font-size:10.5px;letter-spacing:.08em;color:#a9b4c1;font-weight:600}
+  aside.toc a:hover{background:#f5f8fb;color:var(--blue)}
+  aside.toc a.on{background:#eef4fa;border-left-color:var(--blue);color:var(--blue);font-weight:600}
+  aside.toc a.on b{color:var(--blue)}
+  .wrap{max-width:1010px;margin:0 auto;padding:82px 22px 70px}
+  @media(min-width:1240px){
+    aside.toc{display:block}
+    .wrap{max-width:1010px;margin:0 0 0 200px;padding:82px 26px 70px 24px}
+  }
+  header.top{padding:6px 0 22px;border-bottom:1px solid var(--line)}
+  .kicker{font-size:12.5px;letter-spacing:.14em;color:var(--blue);font-weight:600}
+  h1{font-size:28px;line-height:1.35;margin:8px 0 10px;font-weight:700;letter-spacing:-.01em}
+  .lead{color:var(--mute);font-size:15.5px;max-width:870px;margin:0}
+  .lead b{color:var(--ink)}
+  .figs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0 2px}
+  .figs div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .figs .n{font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .figs .n small{font-size:12px;font-weight:500;color:var(--mute);margin-left:3px}
+  .figs .l{font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.45}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 26px;
+    margin:22px 0 0;box-shadow:var(--shadow);scroll-margin-top:70px}
+  section h2{font-size:20px;margin:0 0 4px;font-weight:700}
+  .tag{font-size:12.5px;color:var(--blue);font-weight:600;letter-spacing:.04em}
+  .say{color:var(--mute);font-size:14.5px;margin:6px 0 18px;max-width:850px}
+  .say b{color:var(--ink)}
+  .cols{display:grid;grid-template-columns:1.08fr .92fr;gap:22px;align-items:start}
+  canvas{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
+  .ctl{margin-bottom:13px}
+  .ctl label{display:flex;justify-content:space-between;font-size:13.5px;color:var(--mute);margin-bottom:2px}
+  .ctl label b{color:var(--ink);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--blue);height:20px;margin:0}
+  input[type=number],input[type=text]{width:100%;padding:7px 9px;border:1px solid var(--line);
+    border-radius:8px;font:14px/1.4 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink);
+    background:#fff;font-variant-numeric:tabular-nums}
+  input[type=number]:focus,input[type=text]:focus{outline:none;border-color:var(--blue)}
+  .btn{padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;
+    font:600 13px/1.2 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--ink)}
+  .btn:hover{border-color:#b7c4d2}
+  .btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.pri:hover{background:#0d426f}
+  .btn:disabled{opacity:.42;cursor:default}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}
+  .readout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .readout div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .readout .k{font-size:12px;color:var(--mute)}
+  .readout .v{font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .v.bad{color:var(--red)} .v.ok{color:var(--green)} .v.mid{color:var(--orange)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:10px}
+  th,td{text-align:right;padding:5px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  th:first-child,td:first-child{text-align:left;font-variant-numeric:normal}
+  th{color:var(--mute);font-weight:600;font-size:12.5px}
+  td.hl{background:#eef4fa;color:var(--blue);font-weight:700}
+  .note{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding-left:12px;
+    margin:14px 0 0;line-height:1.6}
+  .note.warn{border-left-color:var(--red);color:#6d2b2f}
+  .note.ok{border-left-color:var(--green);color:#255c43}
+  code{background:#f2f4f7;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .sw{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0 0}
+  .sw label{display:flex;align-items:center;gap:6px;font-size:13.5px;cursor:pointer}
+  .sw input{width:15px;height:15px;accent-color:var(--blue)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+  .card h4{margin:0 0 6px;font-size:13.5px;font-weight:700}
+  .card .big{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+  .card .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);
+    border-top:1px dashed var(--line);padding-top:4px;margin-top:5px}
+  .card .row b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .qinput{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .qinput .ctl{margin-bottom:0}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .presets .btn{font-size:12.5px;padding:6px 10px}
+  footer{color:var(--mute);font-size:13px;border-top:1px solid var(--line);margin-top:26px;
+    padding-top:18px;line-height:1.7}
+  @media(max-width:900px){
+    .cols,.grid2,.cards{grid-template-columns:1fr}
+    .figs{grid-template-columns:repeat(2,1fr)}
+    .qinput{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Q-learning 从零讲起 <i>· 交互页</i></div>
+  <nav>
+    <a href="#m1">M1 手算步进器</a>
+    <a href="#m2">M2 网格训练器</a>
+    <a href="#m3">M3 悬崖对照</a>
+    <a href="#m4">M4 过估计</a>
+    <a href="#m5">M5 超参寻路</a>
+    <a href="#m6">M6 表格规模</a>
+  </nav>
+</div>
+
+<aside class="toc">
+  <div class="h">目录</div>
+  <a href="#m1" data-toc="m1"><b>模块 01</b>手算步进器</a>
+  <a href="#m2" data-toc="m2"><b>模块 02</b>网格训练器</a>
+  <a href="#m3" data-toc="m3"><b>模块 03</b>悬崖行走对照</a>
+  <a href="#m4" data-toc="m4"><b>模块 04</b>过估计实验</a>
+  <a href="#m5" data-toc="m5"><b>模块 05</b>超参寻路</a>
+  <a href="#m6" data-toc="m6"><b>模块 06</b>表格规模计算器</a>
+  <a href="#probe" data-toc="probe"><b>附</b>校验接口</a>
+</aside>
+
+<div class="wrap">
+<header class="top">
+  <div class="kicker">强化学习零基础 · 第三讲 · 表格型 Q-learning</div>
+  <h1>Q-learning 从零讲起：一行更新式，六个能动手的地方</h1>
+  <p class="lead">整页只讲一件事：<b>Q ← Q + α[r + γ·maxQ′ − Q]</b> 这一行在什么条件下会骗你。
+  下面六个模块全部可交互，训练逻辑在浏览器里真跑；页面里的每个数字都取自
+  <code>out/metrics.json</code>（由 <code>code/build_assets.py</code> 实算），零外部依赖。</p>
+  <div class="figs">
+    <div><div class="n">0 → 0.45</div><div class="l">Q(S1,right) 五次手算更新<br>理论值 0.90（γ）</div></div>
+    <div><div class="n">−4.68559</div><div class="l">4×4 网格 V*(起点)<br>实测 −4.685589，相对差 0.0</div></div>
+    <div><div class="n">−13 / −17</div><div class="l">悬崖贪心回报<br>Q-learning vs SARSA</div></div>
+    <div><div class="n">87.4% / 75.6%</div><div class="l">错选“多动作那个分支”的比例<br>Q-learning vs Double Q</div></div>
+  </div>
+</header>
+
+<section id="m1">
+  <div class="tag">模块 1 ｜ 与讲义第三章的手算表逐位一致</div>
+  <h2>手算步进器：奖励要几跳才传回起点</h2>
+  <p class="say">3 状态链 S1→S2→S3，动作只有 left / right，α=0.5、γ=0.9。
+  按固定序列 <b>S1-right, S2-right, S1-right, S2-right, S1-right</b> 点“单步执行”，
+  每一步都会显示转移、TD 目标、TD 误差和整张 Q 表。看点不是代码对不对，而是
+  <b>同一个 Q(S1,right) 前三步一点没动，第四步才第一次变大</b>。</p>
+  <div class="cols">
+    <div>
+      <canvas id="cvChain" width="720" height="400"></canvas>
+      <p class="note" id="chNote">还没开始。点“单步执行”。</p>
+    </div>
+    <div>
+      <div class="btns">
+        <button class="btn pri" id="chStep">单步执行</button>
+        <button class="btn" id="chReset">重来</button>
+      </div>
+      <div class="readout">
+        <div><div class="k">当前转移</div><div class="v" id="chMove">—</div></div>
+        <div><div class="k">TD 目标 r+γ·maxQ′</div><div class="v" id="chTarget">—</div></div>
+        <div><div class="k">TD 误差</div><div class="v" id="chTd">—</div></div>
+        <div><div class="k">被更新的 Q</div><div class="v" id="chUpd">—</div></div>
+      </div>
+      <table id="chTable">
+        <thead><tr><th>状态</th><th>Q(s, left)</th><th>Q(s, right)</th></tr></thead>
+        <tbody>
+          <tr><td>S1（起点）</td><td id="q_0_0">0.000</td><td id="q_0_1">0.000</td></tr>
+          <tr><td>S2</td><td id="q_1_0">0.000</td><td id="q_1_1">0.000</td></tr>
+          <tr><td>S3（终止）</td><td id="q_2_0">0.000</td><td id="q_2_1">0.000</td></tr>
+        </tbody>
+      </table>
+      <p class="note">left 在原地撞墙、奖励 −1；right 在 S2 上拿到 +1 并终止。所以 S3 那一行的 Q 永远是 0——它没有下一步。</p>
+    </div>
+  </div>
+</section>
+
+<section id="m2">
+  <div class="tag">模块 2 ｜ 训练逻辑在页面里真跑，不是预录动画</div>
+  <h2>网格训练器：把 Q 表画成热图</h2>
+  <p class="say">4×4 网格，左上出发、右下是终点，每走一步 −1，撞墙原地不动。
+  “训练 50 回合”可以连点：每点一次，页面就真跑 50 个 ε-greedy 回合并更新 Q 表。
+  格子里的数字是 V(s)=max<sub>a</sub>Q(s,a)，箭头是贪心方向；下面那条是 V(起点) 的学习曲线。
+  改 α / γ / ε 会清空重训——半路换学习率，学出来的东西没法解释。</p>
+  <div class="cols">
+    <div>
+      <canvas id="cvGrid" width="430" height="430"></canvas>
+      <canvas id="cvGridCurve" width="430" height="150"></canvas>
+    </div>
+    <div>
+      <div class="btns">
+        <button class="btn pri" id="gTrain">训练 50 回合</button>
+        <button class="btn" id="gReset">重来</button>
+      </div>
+      <div class="ctl">
+        <label>学习率 α <b><span id="gAv">0.10</span></b></label>
+        <input id="gA" type="range" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="ctl">
+        <label>折扣 γ <b><span id="gGv">0.90</span></b></label>
+        <input id="gG" type="range" min="0.5" max="0.99" step="0.01" value="0.9">
+      </div>
+      <div class="ctl">
+        <label>ε 初值 <b><span id="gEv">1.00</span></b></label>
+        <input id="gE" type="range" min="0" max="1" step="0.01" value="1">
+      </div>
+      <div class="readout">
+        <div><div class="k">已训练回合</div><div class="v" id="gEp">0</div></div>
+        <div><div class="k">当前 ε</div><div class="v" id="gEps">1.00</div></div>
+        <div><div class="k">V(起点) = max Q</div><div class="v" id="gV0">0.00</div></div>
+        <div><div class="k">理论 V*（γ=0.9）</div><div class="v" id="gVt">−4.68559</div></div>
+      </div>
+      <p class="note" id="gMsg">α 的滑块是 log 刻度（0.01–1）。理论值 V*(起点) = −Σ<sub>k&lt;6</sub>γ<sup>k</sup>，
+      γ=0.9 时正好是 metrics 里的 −4.68559。</p>
+    </div>
+  </div>
+</section>
+
+<section id="m3">
+  <div class="tag">模块 3 ｜ 同一个环境，两条不同的策略</div>
+  <h2>悬崖行走：−13 的最优路径为什么会被算法躲开</h2>
+  <p class="say">4×12 平面图，起点左下、终点右下，底边 10 格是悬崖（踩上去 −100 并立刻回起点），其余每步 −1。
+  两条路径都是从 <code>metrics.json</code> 里直接取出来的（状态索引 = 行×12 + 列），不是手画。
+  打开两个开关对比：<b>Q-learning 贴着悬崖走 13 步，SARSA 绕远路 17 步</b>——因为探索会让贴崖路线偶尔掉下去，
+  而 on-policy 的 SARSA 把“自己将来也会犯的错”算进了 Q 值。</p>
+  <canvas id="cvCliff" width="880" height="330"></canvas>
+  <div class="sw">
+    <label><input type="checkbox" id="ckQ" checked>显示 Q-learning 路径（off-policy）</label>
+    <label><input type="checkbox" id="ckS" checked>显示 SARSA 路径（on-policy）</label>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <h4 style="color:#0f4c81">Q-learning（off-policy）</h4>
+      <div class="big" id="cqG">贪心回报 −13.0</div>
+      <div class="row"><span>贪心步数</span><b>13.0</b></div>
+      <div class="row"><span>在线回报（ε=0.1）</span><b>−52.075</b></div>
+      <div class="row"><span>每条命平均掉崖</span><b>0.344 次</b></div>
+    </div>
+    <div class="card">
+      <h4 style="color:#c2700a">SARSA（on-policy）</h4>
+      <div class="big" id="csG">贪心回报 −17.0</div>
+      <div class="row"><span>贪心步数</span><b>17.0</b></div>
+      <div class="row"><span>在线回报（ε=0.1）</span><b>−21.928</b></div>
+      <div class="row"><span>每条命平均掉崖</span><b>0.027 次</b></div>
+    </div>
+  </div>
+  <p class="note warn"><b>这张对比表最容易读错的地方</b>：−13 比 −17 好，但那是“ε=0 纯贪心”时的回报。
+  真跑 200 条命、带 ε=0.1 的探索，Q-learning 的在线回报是 −52.075、每条命掉崖 0.344 次；SARSA 是 −21.928 / 0.027 次。
+  <b>学得更“对”不等于执行得更好</b>——评价口径不同，结论就反过来。</p>
+</section>
+
+<section id="m4">
+  <div class="tag">模块 4 ｜ 固定种子，可重复</div>
+  <h2>过估计实验：max 这个动作本身就是偏差源</h2>
+  <p class="say">环境：状态 A 有两个动作——left 直接终止、奖励 ~ N(−0.1, 1)；right 拿 0 分转到状态 B，
+  B 里有 K 个动作、全都以 N(−0.1, 1) 终止。γ=1 时理论上 Q(A,left)=Q(A,right)=−0.1。
+  拖动 K 看 <b>max 作用在 K 个带噪估计上会发生什么</b>：K 越大，上偏越多；Double Q 用“一张表选、另一张表评”，
+  把这条曲线按在 0 以下。曲线由页面实时重算（xorshift32 固定种子，20 组重复取均值）。</p>
+  <div class="cols">
+    <div><canvas id="cvBias" width="700" height="360"></canvas></div>
+    <div>
+      <div class="ctl">
+        <label>B 状态的动作数 K <b><span id="bKv">10</span></b></label>
+        <input id="bK" type="range" min="1" max="30" step="1" value="10">
+      </div>
+      <div class="readout">
+        <div><div class="k">K 下 Q-learning 的高估</div><div class="v bad" id="bQ">—</div></div>
+        <div><div class="k">K 下 Double Q 的高估</div><div class="v ok" id="bD">—</div></div>
+        <div><div class="k">理论 Q(A, right)</div><div class="v" id="bT">−0.100</div></div>
+        <div><div class="k">K=10 时的实测基线</div><div class="v mid">+0.0451</div></div>
+      </div>
+      <p class="note" id="bMsg">基线（<code>metrics.json</code>，500 组独立重复、300 回合、α=0.1、ε=0.1）：
+      Q-learning 的 Q(A,right)=−0.0549（高估 +0.0451），Double Q 是 −0.1651（−0.0651），87.4% / 75.6% 的重复里
+      Q(A,right) 被错选成更优动作。</p>
+    </div>
+  </div>
+  <table>
+    <thead><tr><th>量（500 组 × 300 回合）</th><th>Q-learning</th><th>Double Q</th><th>理论</th></tr></thead>
+    <tbody>
+      <tr><td>Q(A, right) 均值</td><td class="hl">−0.0549</td><td>−0.1651</td><td>−0.1000</td></tr>
+      <tr><td>Q(A, left) 均值</td><td>−0.1533</td><td>−0.1715</td><td>−0.1000</td></tr>
+      <tr><td>高估量 = right − (−0.1)</td><td>+0.0451</td><td>−0.0651</td><td>0</td></tr>
+      <tr><td>错选 right 的重复占比</td><td>87.4%</td><td>75.6%</td><td>—</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="m5">
+  <div class="tag">模块 5 ｜ 查表 + 插值，不现算</div>
+  <h2>超参寻路：α 决定多快达标，γ 决定“答案是什么”</h2>
+  <p class="say">左边是 α 与“达到 1% 相对误差所需回合”的实测关系（<code>alpha_scan</code>，γ=0.9、5 组种子）；
+  右边是 γ 与起点价值的关系（<code>gamma_scan</code>，α=0.1、8 组种子、1200 回合）。
+  α 不在表里就按 <b>log-log 线性插值</b>。注意 α≤0.02 那两点是<b>扫描上限 1200 回合</b>，不是真的 1200 达标。</p>
+  <div class="grid2">
+    <div><canvas id="cvAlpha" width="400" height="290"></canvas></div>
+    <div><canvas id="cvGamma" width="400" height="290"></canvas></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div>
+      <div class="ctl">
+        <label>学习率 α（对数刻度 0.01–1） <b><span id="aAv">0.100</span></b></label>
+        <input id="aA" type="range" min="0" max="100" step="1" value="50">
+      </div>
+      <div class="readout">
+        <div><div class="k">达到 1% 误差所需回合</div><div class="v" id="aEp">286</div></div>
+        <div><div class="k">判定</div><div class="v ok" id="aJudge">达标</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="ctl">
+        <label>折扣因子 γ <b><span id="aGv">0.90</span></b></label>
+        <input id="aG" type="range" min="0.5" max="0.99" step="0.01" value="0.9">
+      </div>
+      <div class="readout">
+        <div><div class="k">V*(起点) = −Σ<sub>k&lt;6</sub>γ<sup>k</sup></div><div class="v" id="aV">−4.686</div></div>
+        <div><div class="k">视野 log(0.1)/log(γ)</div><div class="v" id="aView">21.9 步</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="note" id="aMsg">γ=0.9、α=0.1 时 5 组种子实测 267–305 回合（中位 286），与 <code>grid.episodes_to_1pct_mean = 283.8</code> 同量级。</p>
+</section>
+
+<section id="m6">
+  <div class="tag">模块 6 ｜ 什么时候别用表格法</div>
+  <h2>表格规模计算器：先算格子数，再决定要不要写 Q-learning</h2>
+  <p class="say">表格法的内存就是 <b>状态数 × 动作数</b>。三个输入框：状态维度数、每维离散档数、动作数。
+  每维档数填单个数字表示各维相同（4 维各 4 档 = 4<sup>4</sup>）；填逗号分隔表示逐维不同（如矿卡的 1000,36,20）。
+  下面五个预设就是 <code>metrics.json</code> 里 <code>table_size</code> 的那五行。</p>
+  <div class="qinput">
+    <div class="ctl"><label>状态维度数</label><input id="tDims" type="number" min="1" max="7056" step="1" value="2"></div>
+    <div class="ctl"><label>每维离散档数</label><input id="tBins" type="text" value="4"></div>
+    <div class="ctl"><label>动作数</label><input id="tActs" type="number" min="1" step="1" value="4"></div>
+  </div>
+  <div class="readout">
+    <div><div class="k">状态数</div><div class="v" id="tStates">16</div></div>
+    <div><div class="k">Q 表格子数</div><div class="v ok" id="tCells">64</div></div>
+    <div><div class="k">按 float64 存（8 B/格）</div><div class="v" id="tMB">0.0 KB</div></div>
+    <div><div class="k">判定</div><div class="v" id="tJudge">完全可以跑</div></div>
+  </div>
+  <div class="presets">
+    <button class="btn" data-p="0">4×4 网格</button>
+    <button class="btn" data-p="1">4×12 悬崖</button>
+    <button class="btn" data-p="2">20×20 网格</button>
+    <button class="btn" data-p="3">矿卡 1000×36×20</button>
+    <button class="btn" data-p="4">Atari 84×84</button>
+  </div>
+  <table id="tTable">
+    <thead><tr><th>场景（来自 table_size）</th><th>状态数</th><th>动作</th><th>Q 格数</th><th>备注</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note warn">矿卡的 216 万格只是“位置×航向×车速”三个量；真实车辆还要加侧倾、轮胎滑移、负载。
+  Atari 的 2<sup>7056</sup> 不是“很多”，是<b>不可枚举</b>——表格法在这里不是慢，是不存在。这就是要换成函数逼近的那一步。</p>
+</section>
+
+<section id="probe">
+  <div class="tag">附录 ｜ 给自动化验收用的裸数值接口</div>
+  <h2>window.__probe</h2>
+  <p class="say">页面挂了一组纯函数，不读画布像素、不读 DOM 文本，直接返回数值。它们与页面显示用的是同一份实现。</p>
+  <table>
+    <thead><tr><th>调用</th><th>返回</th><th>与 metrics 对照</th></tr></thead>
+    <tbody>
+      <tr><td><code>__probe.chainTrace()</code></td><td>Q(S1,right) 的 6 个值</td><td class="hl">[0,0,0,0.225,0.225,0.45] 逐位相等</td></tr>
+      <tr><td><code>__probe.gridV00(0.1,0.9,1,1000)</code></td><td>真跑一遍的 V(起点)</td><td>−4.685589（相对误差 &lt; 2%）</td></tr>
+      <tr><td><code>__probe.tableCells(2,4,4)</code></td><td>Q 表格子数</td><td>64</td></tr>
+      <tr><td><code>__probe.overBias(10,1)</code></td><td>Q-learning 的高估量</td><td>≈ +0.05（基线 +0.0451）</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  数字来源：<code>code/build_assets.py</code> → <code>out/metrics.json</code>（22.3 KB）。页面里的实时曲线由内联的
+  Q-learning / Double Q 实现现算，随机数用自带的 xorshift32，固定种子可复现。
+  本页零外部依赖：没有 CDN、没有网络字体、没有外链图片，断网直接双击打开即可。
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ================= 数字源：out/metrics.json（原样内联，改数字只改这里） ================= */
+const M = {
+  chain: { alpha: 0.5, gamma: 0.9,
+    trace: { Q_S1R: [0.0, 0.0, 0.0, 0.225, 0.225, 0.45],
+             Q_S2R: [0.0, 0.0, 0.5, 0.5, 0.75, 0.75] },
+    "sweeps_to_1e-7": 9, Q_S1R_final: 0.89999999, Q_S2R_final: 1.0,
+    theory_S1R: 0.9, theory_S2R: 1.0 },
+  grid: { alpha: 0.1, gamma: 0.9, seeds: 10, episodes: 1000,
+    V00_theory: -4.68559, V00_mean: -4.685589, V00_std: 0.0, rel_err: 0.0,
+    episodes_to_1pct_mean: 283.8, episodes_to_1pct_min: 267, episodes_to_1pct_max: 305,
+    greedy_steps: 6,
+    V_map: [[-4.6856, -4.0951, -3.439, -2.71],
+            [-4.0951, -3.439, -2.71, -1.9],
+            [-3.439, -2.71, -1.9, -1.0],
+            [-2.71, -1.9, -1.0, 0.0]],
+    policy_map: [[1, 1, 3, 1], [1, 1, 3, 1], [1, 3, 1, 1], [3, 3, 3, 0]] },
+  cliff: {
+    q: { greedy_return_mean: -13.0, greedy_steps_mean: 13.0, online_return_mean: -52.075,
+         online_falls_mean: 0.344, path: [36,24,25,26,27,28,29,30,31,32,33,34,35], path_len: 13 },
+    sarsa: { greedy_return_mean: -17.0, greedy_steps_mean: 17.0, online_return_mean: -21.928,
+         online_falls_mean: 0.027, path: [36,24,12,13,14,2,3,4,5,6,7,8,9,21,22,23,35], path_len: 17 },
+    alpha: 0.5, gamma: 1.0, eps: 0.1, seeds: 10, episodes: 500 },
+  maxbias: { trials: 500, episodes: 300, theory: -0.1,
+    q_learning: { right_mean: -0.0549, left_mean: -0.1533, right_bias: 0.0451, prefer_right_ratio: 0.874 },
+    double_q:   { right_mean: -0.1651, left_mean: -0.1715, right_bias: -0.0651, prefer_right_ratio: 0.756 },
+    hist_q: [-0.125, -0.087, -0.059, -0.031, 0.04],
+    hist_d: [-0.257, -0.197, -0.165, -0.131, -0.092] },
+  alpha_scan: { gamma: 0.9, seeds: 5, rows: [
+    { alpha: 0.01, episodes_median: 1200.0, episodes_max: 1200, capped: true },
+    { alpha: 0.02, episodes_median: 1200.0, episodes_max: 1200, capped: true },
+    { alpha: 0.05, episodes_median: 728.0,  episodes_max: 736,  capped: false },
+    { alpha: 0.1,  episodes_median: 286.0,  episodes_max: 305,  capped: false },
+    { alpha: 0.2,  episodes_median: 106.0,  episodes_max: 122,  capped: false },
+    { alpha: 0.5,  episodes_median: 40.0,   episodes_max: 48,   capped: false },
+    { alpha: 1.0,  episodes_median: 20.0,   episodes_max: 30,   capped: false } ] },
+  gamma_scan: { alpha: 0.1, seeds: 8, episodes: 1200, rows: [
+    { gamma: 0.5,  V00_theory: -1.96875, V00_mean: -1.96875, rel_err: 0.0, view_steps: 3.32 },
+    { gamma: 0.7,  V00_theory: -2.94117, V00_mean: -2.94117, rel_err: 0.0, view_steps: 6.46 },
+    { gamma: 0.8,  V00_theory: -3.68928, V00_mean: -3.68928, rel_err: 0.0, view_steps: 10.32 },
+    { gamma: 0.9,  V00_theory: -4.68559, V00_mean: -4.68559, rel_err: 0.0, view_steps: 21.85 },
+    { gamma: 0.95, V00_theory: -5.29816, V00_mean: -5.29816, rel_err: 0.0, view_steps: 44.89 },
+    { gamma: 0.99, V00_theory: -5.85199, V00_mean: -5.85199, rel_err: 0.0, view_steps: 229.11 } ] },
+  table_size: [
+    { scene: "4×4 网格", states: 16, actions: 4, cells: 64, note: "" },
+    { scene: "4×12 悬崖行走", states: 48, actions: 4, cells: 192, note: "" },
+    { scene: "20×20 网格", states: 400, actions: 4, cells: 1600, note: "" },
+    { scene: "矿卡（位置 1000×航向 36×车速 20）", states: 720000, actions: 3,
+      cells: 2160000, note: "已经 216 万格" },
+    { scene: "Atari 84×84 灰度图", states: 0, actions: 4, cells: 0,
+      note: "状态数 2^7056，不可枚举" } ]
+};
+
+/* ================= 画布：devicePixelRatio 只设一次 ================= */
+function prep(cv) {
+  if (!cv.__w) { cv.__w = cv.width; cv.__h = cv.height; }
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(cv.__w * dpr)) {
+    cv.width = Math.round(cv.__w * dpr);
+    cv.height = Math.round(cv.__h * dpr);
+  }
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx: ctx, W: cv.__w, H: cv.__h };
+}
+const FONT = "12px 'Microsoft YaHei','PingFang SC',sans-serif";
+const INK = "#1f2a36", MUTE = "#6e7a8a", BLUE = "#0f4c81", RED = "#a4262c",
+      GREEN = "#2e6b4f", ORANGE = "#c2700a", LINE = "#dfe4ea", GRIDC = "#eef1f4";
+
+function num(v) {
+  const a = Math.abs(v);
+  if (a === 0) return "0";
+  if (a >= 10000) return (v / 1000).toFixed(0) + "k";
+  if (a >= 100) return v.toFixed(0);
+  if (a >= 1) return v.toFixed(a % 1 === 0 ? 0 : 1);
+  return v.toFixed(2);
+}
+function frame(ctx, W, H, pad, xr, yr, xlab, ylab, xt, yt) {
+  const l = pad.l, r = W - pad.r, t = pad.t, b = H - pad.b;
+  const X = function (v) { return l + (v - xr[0]) / (xr[1] - xr[0]) * (r - l); };
+  const Y = function (v) { return b - (v - yr[0]) / (yr[1] - yr[0]) * (b - t); };
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = 1; ctx.strokeStyle = GRIDC;
+  yt.forEach(function (v) { ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(r, Y(v)); ctx.stroke(); });
+  xt.forEach(function (v) { ctx.beginPath(); ctx.moveTo(X(v), t); ctx.lineTo(X(v), b); ctx.stroke(); });
+  ctx.strokeStyle = LINE;
+  ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillStyle = MUTE; ctx.font = FONT;
+  ctx.textAlign = "right";
+  yt.forEach(function (v) { ctx.fillText(num(v), l - 7, Y(v) + 4); });
+  ctx.textAlign = "center";
+  xt.forEach(function (v) { ctx.fillText(num(v), X(v), b + 17); });
+  if (xlab) ctx.fillText(xlab, (l + r) / 2, H - 6);
+  if (ylab) { ctx.save(); ctx.translate(14, (t + b) / 2); ctx.rotate(-Math.PI / 2);
+              ctx.fillText(ylab, 0, 0); ctx.restore(); }
+  return { X: X, Y: Y, l: l, r: r, t: t, b: b };
+}
+function dash(ctx, on) { ctx.setLineDash(on ? [5, 4] : []); }
+
+/* ================= 固定种子伪随机：xorshift32 ================= */
+function mkRng(seed) {
+  let x = (seed >>> 0) || 0x9e3779b9;
+  if (x === 0) x = 0x1234567;
+  let spare = null;
+  function u() {
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5;  x >>>= 0;
+    return x / 4294967296;
+  }
+  return {
+    u: u,
+    int: function (n) { return Math.floor(u() * n) % n; },
+    normal: function () {
+      if (spare !== null) { const s = spare; spare = null; return s; }
+      let a = 0;
+      while (a <= 1e-12) a = u();
+      const b = u(), r = Math.sqrt(-2 * Math.log(a));
+      spare = r * Math.sin(2 * Math.PI * b);
+      return r * Math.cos(2 * Math.PI * b);
+    }
+  };
+}
+function argMax(q) {
+  let b = q[0], bi = 0;
+  for (let i = 1; i < q.length; i++) if (q[i] > b) { b = q[i]; bi = i; }
+  return bi;
+}
+function argMaxRand(q, rng) {
+  const b = maxOf(q);
+  let k = 0;
+  for (let i = 0; i < q.length; i++) if (q[i] === b) k++;
+  let pick = rng.int(k);
+  for (let i = 0; i < q.length; i++) if (q[i] === b) { if (pick === 0) return i; pick--; }
+  return 0;
+}
+function maxOf(q) { let b = q[0]; for (let i = 1; i < q.length; i++) if (q[i] > b) b = q[i]; return b; }
+function epsGreedy(q, eps, rng) {
+  if (rng.u() < eps) return rng.int(q.length);
+  return argMaxRand(q, rng);
+}
+
+/* ================= M1 手算步进器 ================= */
+const cvChain = document.getElementById("cvChain");
+function chainStep(s, a) {
+  if (a === 0) return { s2: 0, r: -1, done: false };
+  if (s === 1) return { s2: 2, r: 1, done: true };
+  return { s2: 1, r: 0, done: false };
+}
+const CH_SEQ = [[0, 1], [1, 1], [0, 1], [1, 1], [0, 1]];
+const SNAME = ["S1", "S2", "S3"];
+function chainRun() {
+  const A = M.chain.alpha, G = M.chain.gamma;
+  const Q = [[0, 0], [0, 0], [0, 0]];
+  const steps = [], q1 = [Q[0][1]], q2 = [Q[1][1]];
+  for (let i = 0; i < CH_SEQ.length; i++) {
+    const s = CH_SEQ[i][0], a = CH_SEQ[i][1];
+    const st = chainStep(s, a);
+    const before = Q[s][a];
+    const target = st.done ? st.r : st.r + G * maxOf(Q[st.s2]);
+    const td = target - before;
+    const after = before + A * td;
+    Q[s][a] = after;
+    steps.push({ s: s, a: a, s2: st.s2, r: st.r, done: st.done, before: before,
+                 target: target, td: td, after: after,
+                 Q: [Q[0].slice(), Q[1].slice(), Q[2].slice()] });
+    q1.push(Q[0][1]); q2.push(Q[1][1]);
+  }
+  return { steps: steps, qs1: q1, qs2: q2 };
+}
+const CH = chainRun();
+let chIdx = 0;
+const CH_SAY = [
+  "第 1 步：Q(S2,·) 还是 0，于是 target = 0 + 0.9×0 = 0，Q(S1,right) 一点没动。",
+  "第 2 步：S2-right 拿到 +1 并终止，target 就是 1，Q(S2,right) 从 0 走到 0.5（α=0.5 只走一半）。",
+  "第 3 步：这回 S1 的 maxQ′ 已经不是 0 了，target = 0.9×0.5 = 0.45，Q(S1,right) 第一次变成 0.225。",
+  "第 4 步：S2 再更新一次，target 仍然是 1，Q(S2,right) 从 0.5 爬到 0.75。",
+  "第 5 步：target = 0.9×0.75 = 0.675，Q(S1,right) 从 0.225 到 0.45。奖励用了三步才走完一跳。"
+];
+function drawChain() {
+  const p = prep(cvChain), ctx = p.ctx, W = p.W, H = p.H;
+  const ax = frame(ctx, W, H, { l: 60, r: 26, t: 26, b: 58 },
+                   [-0.15, 5.25], [-0.06, 1.16],
+                   "更新次数（每点一次 = 一次 Q 更新）", "Q 值",
+                   [0, 1, 2, 3, 4, 5], [0, 0.2, 0.4, 0.6, 0.8, 1.0]);
+  dash(ctx, true); ctx.lineWidth = 1.3;
+  ctx.strokeStyle = BLUE;
+  ctx.beginPath(); ctx.moveTo(ax.l, ax.Y(0.9)); ctx.lineTo(ax.r, ax.Y(0.9)); ctx.stroke();
+  ctx.strokeStyle = ORANGE;
+  ctx.beginPath(); ctx.moveTo(ax.l, ax.Y(1.0)); ctx.lineTo(ax.r, ax.Y(1.0)); ctx.stroke();
+  dash(ctx, false);
+  ctx.font = FONT; ctx.textAlign = "left";
+  ctx.fillStyle = BLUE; ctx.fillText("Q(S1,right) 理论值 0.90", ax.l + 8, ax.Y(0.9) - 7);
+  ctx.fillStyle = ORANGE; ctx.fillText("Q(S2,right) 理论值 1.00", ax.r - 146, ax.Y(1.0) - 7);
+  const ser = [{ v: CH.qs1, c: BLUE, sq: false }, { v: CH.qs2, c: ORANGE, sq: true }];
+  ser.forEach(function (s) {
+    ctx.strokeStyle = s.c; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i <= chIdx; i++) {
+      const px = ax.X(i), py = ax.Y(s.v[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    for (let i = 0; i <= chIdx; i++) {
+      const px = ax.X(i), py = ax.Y(s.v[i]);
+      ctx.fillStyle = s.c;
+      if (s.sq) ctx.fillRect(px - 3.4, py - 3.4, 6.8, 6.8);
+      else { ctx.beginPath(); ctx.arc(px, py, 3.6, 0, 7); ctx.fill(); }
+    }
+  });
+  ctx.textAlign = "left";
+  ctx.fillStyle = BLUE; ctx.fillText("Q(S1, right)", ax.X(0) + 6, ax.Y(CH.qs1[chIdx]) + 22);
+  ctx.fillStyle = ORANGE; ctx.fillText("Q(S2, right)", ax.X(0) + 6, ax.Y(CH.qs2[chIdx]) + 22);
+  if (chIdx > 0) {
+    ctx.fillStyle = INK; ctx.font = "600 12px 'Microsoft YaHei','PingFang SC',sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText("第 " + chIdx + " 步", ax.r, ax.t + 4);
+  }
+}
+function updateChain() {
+  const st = chIdx > 0 ? CH.steps[chIdx - 1] : null;
+  const Q = st ? st.Q : [[0, 0], [0, 0], [0, 0]];
+  document.getElementById("chMove").textContent =
+    st ? SNAME[st.s] + " —right→ " + SNAME[st.s2] + (st.done ? "（终止）" : "") : "—";
+  document.getElementById("chTarget").textContent = st ? st.target.toFixed(3) : "—";
+  document.getElementById("chTd").textContent =
+    st ? (st.td >= 0 ? "+" : "−") + Math.abs(st.td).toFixed(3) : "—";
+  document.getElementById("chUpd").textContent =
+    st ? st.before.toFixed(3) + " → " + st.after.toFixed(3) : "—";
+  for (let s = 0; s < 3; s++) {
+    for (let a = 0; a < 2; a++) {
+      const el = document.getElementById("q_" + s + "_" + a);
+      el.textContent = Q[s][a].toFixed(3);
+      el.className = (st && st.s === s && st.a === a) ? "hl" : "";
+    }
+  }
+  document.getElementById("chStep").disabled = chIdx >= CH.steps.length;
+  document.getElementById("chStep").textContent =
+    chIdx >= CH.steps.length ? "已走完 5 步" : "单步执行（" + (chIdx + 1) + "/5）";
+  const note = document.getElementById("chNote");
+  if (chIdx === 0) note.innerHTML = "还没开始。点“单步执行”。";
+  else if (chIdx < CH.steps.length) note.innerHTML = CH_SAY[chIdx - 1];
+  else note.innerHTML = "五步走完：0 → 0 → 0 → 0.225 → 0.225 → 0.45。再反复扫 <b>" +
+    M.chain["sweeps_to_1e-7"] + " 遍</b>才收敛到 Q(S1,right)=" + M.chain.Q_S1R_final.toFixed(4) +
+    "、Q(S2,right)=" + M.chain.Q_S2R_final.toFixed(2) + "——正好是 0+γ·1 与 1。";
+  drawChain();
+}
+document.getElementById("chStep").addEventListener("click", function () {
+  if (chIdx < CH.steps.length) chIdx++;
+  updateChain();
+});
+document.getElementById("chReset").addEventListener("click", function () {
+  chIdx = 0; updateChain();
+});
+
+/* ================= M2 网格训练器（训练逻辑真跑） ================= */
+const cvGrid = document.getElementById("cvGrid");
+const cvGridCurve = document.getElementById("cvGridCurve");
+const GN = 4;
+function gridBlank() { const Q = []; for (let i = 0; i < GN * GN; i++) Q.push([0, 0, 0, 0]); return Q; }
+function gridStep(s, a) {
+  let r = Math.floor(s / GN), c = s % GN;
+  if (a === 0) r--; else if (a === 1) r++; else if (a === 2) c--; else c++;
+  if (r < 0) r = 0; if (r > GN - 1) r = GN - 1;
+  if (c < 0) c = 0; if (c > GN - 1) c = GN - 1;
+  return { s2: r * GN + c, goal: (r === GN - 1 && c === GN - 1) };
+}
+function gridTrain(st, episodes, alpha, gamma, epsEnd, decay, rng, onEp) {
+  for (let e = 0; e < episodes; e++) {
+    let s = 0;
+    for (let t = 0; t < 400; t++) {
+      const a = epsGreedy(st.Q[s], st.eps, rng);
+      const nx = gridStep(s, a);
+      const target = nx.goal ? -1 : -1 + gamma * maxOf(st.Q[nx.s2]);
+      st.Q[s][a] += alpha * (target - st.Q[s][a]);
+      s = nx.s2;
+      if (nx.goal) break;
+    }
+    st.eps = Math.max(epsEnd, st.eps * decay);
+    st.ep++;
+    if (onEp) onEp(st);
+  }
+  return st;
+}
+function gridTheory(gamma, d) { let v = 0; for (let k = 0; k < d; k++) v -= Math.pow(gamma, k); return v; }
+function greedySteps(Q) {
+  let s = 0, n = 0;
+  for (let t = 0; t < 200; t++) {
+    const nx = gridStep(s, argMax(Q[s]));
+    if (nx.s2 === s) break;
+    n++; s = nx.s2;
+    if (nx.goal) break;
+  }
+  return n;
+}
+function mixColor(a, b, t) {
+  const pa = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
+  const pb = [parseInt(b.slice(1, 3), 16), parseInt(b.slice(3, 5), 16), parseInt(b.slice(5, 7), 16)];
+  const o = [];
+  for (let i = 0; i < 3; i++) o.push(Math.round(pa[i] + (pb[i] - pa[i]) * t));
+  return "rgb(" + o.join(",") + ")";
+}
+const gSt = { Q: gridBlank(), eps: 1, ep: 0, curve: [], rng: mkRng(20260210),
+              alpha: 0.1, gamma: 0.9, eps0: 1 };
+function gAlpha() { return Math.pow(10, -2 + 2 * (+document.getElementById("gA").value) / 100); }
+function gReadParams() {
+  gSt.alpha = gAlpha();
+  gSt.gamma = +document.getElementById("gG").value;
+  gSt.eps0 = +document.getElementById("gE").value;
+  document.getElementById("gAv").textContent = gSt.alpha < 0.1 ? gSt.alpha.toFixed(3) : gSt.alpha.toFixed(2);
+  document.getElementById("gGv").textContent = gSt.gamma.toFixed(2);
+  document.getElementById("gEv").textContent = gSt.eps0.toFixed(2);
+}
+function gReset() {
+  gReadParams();
+  gSt.Q = gridBlank(); gSt.eps = gSt.eps0; gSt.ep = 0; gSt.curve = []; gSt.rng = mkRng(20260210);
+  gDraw();
+}
+function drawArrow(ctx, cx, cy, dir, len, color) {
+  const dx = dir === 3 ? 1 : (dir === 2 ? -1 : 0);
+  const dy = dir === 1 ? 1 : (dir === 0 ? -1 : 0);
+  const ang = Math.atan2(dy, dx);
+  const hx = cx + dx * len * 0.45, hy = cy + dy * len * 0.45;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - dx * len * 0.45, cy - dy * len * 0.45);
+  ctx.lineTo(hx, hy);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(hx + dx * 4, hy + dy * 4);
+  ctx.lineTo(hx - 8 * Math.cos(ang - 0.45), hy - 8 * Math.sin(ang - 0.45));
+  ctx.lineTo(hx - 8 * Math.cos(ang + 0.45), hy - 8 * Math.sin(ang + 0.45));
+  ctx.closePath(); ctx.fill();
+}
+function gDraw() {
+  const p = prep(cvGrid), ctx = p.ctx, W = p.W, H = p.H;
+  ctx.clearRect(0, 0, W, H);
+  const pad = 12, cell = (Math.min(W, H) - 2 * pad) / GN;
+  const ox = (W - cell * GN) / 2, oy = (H - cell * GN) / 2;
+  const V = gSt.Q.map(maxOf);
+  let vmin = V[0], vmax = V[0];
+  V.forEach(function (v) { if (v < vmin) vmin = v; if (v > vmax) vmax = v; });
+  ctx.font = FONT;
+  for (let r = 0; r < GN; r++) {
+    for (let c = 0; c < GN; c++) {
+      const s = r * GN + c, v = V[s];
+      const t = vmax > vmin ? (v - vmin) / (vmax - vmin) : 0.55;
+      const x = ox + c * cell, y = oy + r * cell;
+      ctx.fillStyle = mixColor("#f4f7fa", "#0f4c81", Math.pow(t, 0.9));
+      ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+      const dark = t > 0.55;
+      ctx.fillStyle = dark ? "#ffffff" : "#10314f";
+      ctx.textAlign = "left";
+      ctx.fillText(v.toFixed(2), x + 7, y + cell - 9);
+      const isGoal = (r === GN - 1 && c === GN - 1);
+      if (isGoal) {
+        ctx.textAlign = "center"; ctx.font = "600 13px 'Microsoft YaHei','PingFang SC',sans-serif";
+        ctx.fillText("终点", x + cell / 2, y + cell / 2 - 12);
+        ctx.font = FONT;
+      } else {
+        drawArrow(ctx, x + cell / 2, y + cell / 2 + 6, argMax(gSt.Q[s]), cell * 0.42,
+                  dark ? "rgba(255,255,255,.92)" : "#1f2a36");
+      }
+      if (s === 0) {
+        ctx.fillStyle = dark ? "#ffffff" : "#10314f";
+        ctx.textAlign = "left"; ctx.font = "600 11px 'Microsoft YaHei','PingFang SC',sans-serif";
+        ctx.fillText("起点", x + 7, y + 16); ctx.font = FONT;
+      }
+    }
+  }
+  ctx.textAlign = "left"; ctx.fillStyle = MUTE;
+  ctx.fillText("V(s)=max Q，箭头=贪心方向，颜色越深 V 越大", ox, oy + cell * GN + 0);
+  gDrawCurve();
+  gSync();
+}
+function gDrawCurve() {
+  const p = prep(cvGridCurve), ctx = p.ctx, W = p.W, H = p.H;
+  const th = gridTheory(gSt.gamma, 6);
+  const cur = gSt.curve;
+  let ymin = th * 1.25, ymax = 0.4;
+  cur.forEach(function (d) { if (d.v < ymin) ymin = d.v; });
+  const xmax = Math.max(50, gSt.ep);
+  const ax = frame(ctx, W, H, { l: 46, r: 12, t: 14, b: 34 }, [0, xmax], [ymin, ymax],
+                   "回合", "V(起点)",
+                   [0, Math.round(xmax / 2), xmax],
+                   [Math.round(ymax * 10) / 10, Math.round(th * 10) / 10, Math.round(ymin * 10) / 10]);
+  dash(ctx, true); ctx.strokeStyle = RED; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(ax.l, ax.Y(th)); ctx.lineTo(ax.r, ax.Y(th)); ctx.stroke();
+  dash(ctx, false);
+  ctx.fillStyle = RED; ctx.font = FONT; ctx.textAlign = "right";
+  ctx.fillText("理论 " + th.toFixed(3), ax.r - 2, ax.Y(th) - 6);
+  if (cur.length) {
+    ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.beginPath();
+    cur.forEach(function (d, i) {
+      const px = ax.X(d.ep), py = ax.Y(d.v);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    const last = cur[cur.length - 1];
+    ctx.fillStyle = BLUE;
+    ctx.beginPath(); ctx.arc(ax.X(last.ep), ax.Y(last.v), 3.4, 0, 7); ctx.fill();
+  }
+}
+function gSync() {
+  document.getElementById("gEp").textContent = gSt.ep;
+  document.getElementById("gEps").textContent = gSt.eps.toFixed(2);
+  const v0 = maxOf(gSt.Q[0]);
+  const th = gridTheory(gSt.gamma, 6);
+  const rel = Math.abs(v0 - th) / Math.abs(th);
+  const el = document.getElementById("gV0");
+  el.textContent = v0.toFixed(3);
+  el.className = "v " + (gSt.ep === 0 ? "" : (rel < 0.02 ? "ok" : (rel < 0.1 ? "mid" : "bad")));
+  document.getElementById("gVt").textContent = th.toFixed(5);
+  const msg = document.getElementById("gMsg");
+  if (gSt.ep === 0) {
+    msg.innerHTML = "还没训练。点“训练 50 回合”。α 的滑块是 log 刻度（0.01–1）；" +
+      "理论值 V*(起点) = −Σ<sub>k&lt;6</sub>γ<sup>k</sup>，γ=0.9 时正好是 metrics 里的 −4.68559。";
+  } else {
+    const st = greedySteps(gSt.Q);
+    msg.innerHTML = "已训练 <b>" + gSt.ep + "</b> 回合：V(起点)=" + v0.toFixed(3) +
+      "，理论 " + th.toFixed(3) + "，相对误差 " + (rel * 100).toFixed(1) + "%；" +
+      "当前贪心策略从起点走 <b>" + st + "</b> 步到终点（最短路 " + M.grid.greedy_steps + " 步），" +
+      "ε 已衰减到 " + gSt.eps.toFixed(2) + "。";
+  }
+}
+document.getElementById("gTrain").addEventListener("click", function () {
+  gSt.alpha = gAlpha();
+  gSt.gamma = +document.getElementById("gG").value;
+  const epsEnd = Math.min(0.05, gSt.eps0);
+  gridTrain(gSt, 50, gSt.alpha, gSt.gamma, epsEnd, 0.995, gSt.rng, function (st) {
+    if (st.ep % 10 === 0) st.curve.push({ ep: st.ep, v: maxOf(st.Q[0]) });
+  });
+  gDraw();
+});
+document.getElementById("gReset").addEventListener("click", gReset);
+["gA", "gG", "gE"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", gReset);
+});
+
+/* ================= M3 悬崖行走对照 ================= */
+const cvCliff = document.getElementById("cvCliff");
+const CWD = 62, CHT = 58;
+function drawCliff() {
+  const p = prep(cvCliff), ctx = p.ctx, W = p.W, H = p.H;
+  ctx.clearRect(0, 0, W, H);
+  const OX = (W - CWD * 12) / 2, OY = (H - CHT * 4) / 2 + 8;
+  ctx.font = FONT;
+  for (let r = 0; r < 4; r++) {
+    for (let c = 0; c < 12; c++) {
+      const s = r * 12 + c;
+      let fill = "#f2f6fa";
+      if (r === 3 && c >= 1 && c <= 10) fill = "#f3d9da";
+      if (s === 36) fill = "#dfeaf4";
+      if (s === 47) fill = "#e2efe8";
+      ctx.fillStyle = fill;
+      ctx.fillRect(OX + c * CWD, OY + r * CHT, CWD, CHT);
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1;
+      ctx.strokeRect(OX + c * CWD + 0.5, OY + r * CHT + 0.5, CWD, CHT);
+    }
+  }
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = INK; ctx.font = "600 12px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.fillText("起", OX + 0.5 * CWD, OY + 3.5 * CHT);
+  ctx.fillText("终", OX + 11.5 * CWD, OY + 3.5 * CHT);
+  ctx.fillStyle = RED;
+  ctx.fillText("悬  崖  （踩上去 −100，立刻回起点）", OX + 6 * CWD, OY + 3.5 * CHT);
+  ctx.textBaseline = "alphabetic";
+  ctx.font = "11.5px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.fillStyle = MUTE; ctx.textAlign = "right";
+  ctx.fillText("状态索引 = 行×12 + 列；路径直接取自 metrics.json", OX + 12 * CWD, OY - 12);
+
+  function path(s, dy) {
+    const col = s % 12, row = Math.floor(s / 12);
+    return [OX + (col + 0.5) * CWD, OY + (row + 0.5) * CHT + dy];
+  }
+  function drawPath(list, color, dy) {
+    const pts = list.concat([47]).map(function (s) { return path(s, dy); });
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+    pts.forEach(function (q, i) { if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+    ctx.stroke();
+    list.forEach(function (s) {
+      const q = path(s, dy);
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(q[0], q[1], 3.2, 0, 7); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.stroke();
+    });
+    const e = pts[pts.length - 1];
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(e[0], e[1], 3.6, 0, 7); ctx.fill();
+  }
+  const showQ = document.getElementById("ckQ").checked;
+  const showS = document.getElementById("ckS").checked;
+  if (showQ) drawPath(M.cliff.q.path, BLUE, 0.16 * CHT);
+  if (showS) drawPath(M.cliff.sarsa.path, ORANGE, -0.16 * CHT);
+
+  ctx.textAlign = "left"; ctx.font = FONT;
+  let ly = OY - 12;
+  const items = [];
+  if (showQ) items.push(["Q-learning  " + M.cliff.q.path_len + " 状态 · 贪心回报 " + M.cliff.q.greedy_return_mean, BLUE]);
+  if (showS) items.push(["SARSA  " + M.cliff.sarsa.path_len + " 状态 · 贪心回报 " + M.cliff.sarsa.greedy_return_mean, ORANGE]);
+  let lx = OX;
+  items.forEach(function (it) {
+    ctx.strokeStyle = it[1]; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(lx, ly - 4); ctx.lineTo(lx + 16, ly - 4); ctx.stroke();
+    ctx.fillStyle = it[1]; ctx.fillText(it[0], lx + 22, ly);
+    lx += 22 + ctx.measureText(it[0]).width + 26;
+  });
+}
+document.getElementById("ckQ").addEventListener("change", drawCliff);
+document.getElementById("ckS").addEventListener("change", drawCliff);
+
+/* ================= M4 过估计实验（xorshift32 固定种子，可重复） ================= */
+const cvBias = document.getElementById("cvBias");
+const BIAS_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
+const BIAS_ALPHA = 0.1, BIAS_EPS = 0.1, BIAS_EPISODES = 300;
+function biasRun(K, seed, dbl) {
+  const rng = mkRng(0x2f6b1 + seed * 7919);
+  const env = mkRng(0x9e3779 + seed * 104729);
+  const al = BIAS_ALPHA;
+  let right = 0, left = 0;
+  function noise() { return -0.1 + env.normal(); }
+  if (!dbl) {
+    const A = [0, 0], B = new Array(K);
+    for (let i = 0; i < K; i++) B[i] = 0;
+    for (let e = 0; e < BIAS_EPISODES; e++) {
+      const a = epsGreedy(A, BIAS_EPS, rng);
+      if (a === 0) {
+        const r = noise();
+        A[0] += al * (r - A[0]);
+      } else {
+        const ab = epsGreedy(B, BIAS_EPS, rng);
+        const r = noise();
+        B[ab] += al * (r - B[ab]);
+        A[1] += al * (maxOf(B) - A[1]);
+      }
+    }
+    right = A[1]; left = A[0];
+  } else {
+    const A1 = [0, 0], A2 = [0, 0], B1 = new Array(K), B2 = new Array(K);
+    for (let i = 0; i < K; i++) { B1[i] = 0; B2[i] = 0; }
+    for (let e = 0; e < BIAS_EPISODES; e++) {
+      const sum = [A1[0] + A2[0], A1[1] + A2[1]];
+      const a = epsGreedy(sum, BIAS_EPS, rng);
+      if (a === 0) {
+        const r = noise();
+        if (rng.u() < 0.5) A1[0] += al * (r - A1[0]);
+        else A2[0] += al * (r - A2[0]);
+      } else {
+        const sumB = [];
+        for (let i = 0; i < K; i++) sumB.push(B1[i] + B2[i]);
+        const ab = epsGreedy(sumB, BIAS_EPS, rng);
+        const r = noise();
+        if (rng.u() < 0.5) B1[ab] += al * (r - B1[ab]);
+        else B2[ab] += al * (r - B2[ab]);
+        if (rng.u() < 0.5) A1[1] += al * (B2[argMax(B1)] - A1[1]);
+        else A2[1] += al * (B1[argMax(B2)] - A2[1]);
+      }
+    }
+    right = (A1[1] + A2[1]) / 2; left = (A1[0] + A2[0]) / 2;
+  }
+  return { right: right, left: left };
+}
+function overBias(K, seed) { return biasRun(K, seed, false).right - M.maxbias.theory; }
+function overBiasDouble(K, seed) { return biasRun(K, seed, true).right - M.maxbias.theory; }
+function biasMean(K, dbl) {
+  let s = 0;
+  for (let i = 0; i < BIAS_SEEDS.length; i++) {
+    s += (dbl ? biasRun(K, BIAS_SEEDS[i], true) : biasRun(K, BIAS_SEEDS[i], false)).right;
+  }
+  return s / BIAS_SEEDS.length - M.maxbias.theory;
+}
+const BIAS_CURVE = (function () {
+  const q = [], d = [];
+  for (let K = 1; K <= 30; K++) { q.push(biasMean(K, false)); d.push(biasMean(K, true)); }
+  return { q: q, d: d };
+})();
+function drawBias() {
+  const K = +document.getElementById("bK").value;
+  document.getElementById("bKv").textContent = K;
+  const bq = BIAS_CURVE.q[K - 1], bd = BIAS_CURVE.d[K - 1];
+  document.getElementById("bQ").textContent = (bq >= 0 ? "+" : "−") + Math.abs(bq).toFixed(4);
+  document.getElementById("bD").textContent = (bd >= 0 ? "+" : "−") + Math.abs(bd).toFixed(4);
+  const p = prep(cvBias), ctx = p.ctx, W = p.W, H = p.H;
+  const ax = frame(ctx, W, H, { l: 62, r: 24, t: 34, b: 52 }, [0.4, 30.6], [-0.2, 0.26],
+                   "状态 B 的动作数 K", "Q(A,right) − 理论值",
+                   [1, 5, 10, 15, 20, 25, 30], [-0.2, -0.1, 0, 0.1, 0.2]);
+  dash(ctx, true); ctx.strokeStyle = MUTE; ctx.lineWidth = 1.3;
+  ctx.beginPath(); ctx.moveTo(ax.l, ax.Y(0)); ctx.lineTo(ax.r, ax.Y(0)); ctx.stroke();
+  dash(ctx, false);
+  ctx.font = FONT; ctx.textAlign = "left"; ctx.fillStyle = MUTE;
+  ctx.fillText("0 = 无偏（理论值 " + M.maxbias.theory.toFixed(2) + "）", ax.l + 6, ax.Y(0) - 7);
+  function line(arr, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+    for (let i = 0; i < arr.length; i++) {
+      const px = ax.X(i + 1), py = ax.Y(arr[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  }
+  line(BIAS_CURVE.d, GREEN);
+  line(BIAS_CURVE.q, RED);
+  // K=10 的 500 组实测基线
+  const base = M.maxbias.q_learning.right_bias;
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = RED; ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.rect(ax.X(10) - 4.5, ax.Y(base) - 4.5, 9, 9); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = RED; ctx.font = FONT; ctx.textAlign = "left";
+  ctx.fillText("K=10 实测基线 +" + base.toFixed(4), ax.X(10) + 8, ax.Y(base) + 16);
+  // 当前 K
+  ctx.strokeStyle = "rgba(31,42,54,.28)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(ax.X(K), ax.t); ctx.lineTo(ax.X(K), ax.b); ctx.stroke();
+  ctx.fillStyle = RED; ctx.beginPath(); ctx.arc(ax.X(K), ax.Y(bq), 4.6, 0, 7); ctx.fill();
+  ctx.fillStyle = GREEN; ctx.beginPath(); ctx.arc(ax.X(K), ax.Y(bd), 4.6, 0, 7); ctx.fill();
+  ctx.font = "600 12px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.textAlign = K > 20 ? "right" : "left";
+  ctx.fillStyle = RED;
+  ctx.fillText("Q-learning", K > 20 ? ax.X(K) - 8 : ax.X(K) + 8, ax.Y(bq) - 8);
+  ctx.fillStyle = GREEN;
+  ctx.fillText("Double Q", K > 20 ? ax.X(K) - 8 : ax.X(K) + 8, ax.Y(bd) + 18);
+  ctx.font = FONT; ctx.textAlign = "left"; ctx.fillStyle = MUTE;
+  ctx.fillText("每条曲线 = " + BIAS_SEEDS.length + " 组固定种子 × " + BIAS_EPISODES +
+               " 回合 × α=0.1、ε=0.1、γ=1", ax.l, ax.t + 12);
+  const msg = document.getElementById("bMsg");
+  msg.innerHTML = "K=" + K + "：Q-learning 的高估是 <b>" + (bq >= 0 ? "+" : "−") +
+    Math.abs(bq).toFixed(4) + "</b>，Double Q 是 <b>" + (bd >= 0 ? "+" : "−") +
+    Math.abs(bd).toFixed(4) + "</b>。K=1 时两者都贴着 0（没有 max 可挑）；K 每翻一倍，" +
+    "max 就要从更多带噪估计里挑，上偏随 ln K 长大——这就是最大化偏差。";
+}
+document.getElementById("bK").addEventListener("input", drawBias);
+
+/* ================= M5 超参寻路（查表 + 插值） ================= */
+const cvAlpha = document.getElementById("cvAlpha");
+const cvGamma = document.getElementById("cvGamma");
+function pane(ctx, W, H, pad, xt, yt, X, Y, xlab, ylab, fx) {
+  const l = pad.l, r = W - pad.r, t = pad.t, b = H - pad.b;
+  ctx.clearRect(0, 0, W, H);
+  ctx.lineWidth = 1; ctx.strokeStyle = GRIDC;
+  yt.forEach(function (v) { ctx.beginPath(); ctx.moveTo(l, Y(v)); ctx.lineTo(r, Y(v)); ctx.stroke(); });
+  xt.forEach(function (v) { ctx.beginPath(); ctx.moveTo(X(v), t); ctx.lineTo(X(v), b); ctx.stroke(); });
+  ctx.strokeStyle = LINE;
+  ctx.beginPath(); ctx.moveTo(l, t); ctx.lineTo(l, b); ctx.lineTo(r, b); ctx.stroke();
+  ctx.fillStyle = MUTE; ctx.font = FONT;
+  ctx.textAlign = "right";
+  yt.forEach(function (v) { ctx.fillText(num(v), l - 7, Y(v) + 4); });
+  ctx.textAlign = "center";
+  xt.forEach(function (v) { ctx.fillText(fx ? fx(v) : num(v), X(v), b + 17); });
+  if (xlab) ctx.fillText(xlab, (l + r) / 2, H - 6);
+  if (ylab) { ctx.save(); ctx.translate(13, (t + b) / 2); ctx.rotate(-Math.PI / 2);
+              ctx.fillText(ylab, 0, 0); ctx.restore(); }
+  return { l: l, r: r, t: t, b: b };
+}
+function alphaFromSlider(v) { return 0.01 * Math.pow(100, v / 100); }
+function alphaEpisodes(a) {
+  const rows = M.alpha_scan.rows, last = rows[rows.length - 1];
+  if (a <= rows[0].alpha) return rows[0].episodes_median;
+  if (a >= last.alpha) return last.episodes_median;
+  for (let i = 0; i < rows.length - 1; i++) {
+    if (a >= rows[i].alpha && a <= rows[i + 1].alpha) {
+      const t = (Math.log(a) - Math.log(rows[i].alpha)) /
+                (Math.log(rows[i + 1].alpha) - Math.log(rows[i].alpha));
+      return Math.exp(Math.log(rows[i].episodes_median) +
+             t * (Math.log(rows[i + 1].episodes_median) - Math.log(rows[i].episodes_median)));
+    }
+  }
+  return last.episodes_median;
+}
+function gammaWorth(g) {
+  const rows = M.gamma_scan.rows, last = rows[rows.length - 1];
+  if (g <= rows[0].gamma) return rows[0].V00_theory;
+  if (g >= last.gamma) return last.V00_theory;
+  for (let i = 0; i < rows.length - 1; i++) {
+    if (g >= rows[i].gamma && g <= rows[i + 1].gamma) {
+      const t = (g - rows[i].gamma) / (rows[i + 1].gamma - rows[i].gamma);
+      return rows[i].V00_theory + t * (rows[i + 1].V00_theory - rows[i].V00_theory);
+    }
+  }
+  return last.V00_theory;
+}
+function viewSteps(g) { return Math.log(0.1) / Math.log(g); }
+function drawAlphaMod() {
+  const a = alphaFromSlider(+document.getElementById("aA").value);
+  const ep = alphaEpisodes(a);
+  const capped = a <= M.alpha_scan.rows[1].alpha + 1e-12;
+  document.getElementById("aAv").textContent = a < 0.1 ? a.toFixed(3) : a.toFixed(2);
+  document.getElementById("aEp").textContent = capped ? "≥ 1200" : String(Math.round(ep));
+  const jEl = document.getElementById("aJudge");
+  if (capped) { jEl.textContent = "1200 回合内未达标"; jEl.className = "v bad"; }
+  else { jEl.textContent = "达标 ≈ " + Math.round(ep); jEl.className = "v ok"; }
+
+  const p = prep(cvAlpha), ctx = p.ctx, W = p.W, H = p.H;
+  const pad = { l: 54, r: 18, t: 30, b: 48 };
+  const l0 = Math.log10(0.01), l1 = Math.log10(1);
+  const X = function (v) { return pad.l + (Math.log10(v) - l0) / (l1 - l0) * (W - pad.l - pad.r); };
+  const Y = function (v) { return H - pad.b - v / 1250 * (H - pad.b - pad.t); };
+  const ax = pane(ctx, W, H, pad, [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1],
+                  [0, 300, 600, 900, 1200], X, Y, "学习率 α（对数刻度）",
+                  "达到 1% 误差所需回合", function (v) { return v < 1 ? String(v) : "1"; });
+  dash(ctx, true); ctx.strokeStyle = RED; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(ax.l, Y(1200)); ctx.lineTo(ax.r, Y(1200)); ctx.stroke();
+  dash(ctx, false);
+  ctx.fillStyle = RED; ctx.font = FONT; ctx.textAlign = "right";
+  ctx.fillText("扫描上限 1200", ax.r - 2, Y(1200) - 6);
+  const rows = M.alpha_scan.rows;
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 2.2; ctx.beginPath();
+  rows.forEach(function (r, i) {
+    const px = X(r.alpha), py = Y(r.episodes_median);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+  rows.forEach(function (r) {
+    const px = X(r.alpha), py = Y(r.episodes_median);
+    if (r.capped) {
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = RED; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(px, py, 3.6, 0, 7); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.fillStyle = BLUE; ctx.beginPath(); ctx.arc(px, py, 3.6, 0, 7); ctx.fill();
+    }
+  });
+  ctx.fillStyle = ORANGE;
+  ctx.beginPath(); ctx.arc(X(a), Y(ep), 5.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = ORANGE; ctx.font = "600 11.5px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.textAlign = a > 0.3 ? "right" : "left";
+  ctx.fillText("α=" + (a < 0.1 ? a.toFixed(3) : a.toFixed(2)), X(a) + (a > 0.3 ? -9 : 9), Y(ep) - 8);
+
+  const msg = document.getElementById("aMsg");
+  if (capped) {
+    msg.innerHTML = "α=" + a.toFixed(3) + " 落在表的 0.01 或 0.02 上：<b>1200 回合内没达到 1% 误差</b>——" +
+      "这不是“刚好 1200”，是扫描上限把它截断了（<code>capped:true</code>）。α 太小时每一步只挪 1%–2%，" +
+      "800 多个回合都不够走完 6 步的距离。";
+  } else {
+    msg.innerHTML = "α=" + (a < 0.1 ? a.toFixed(3) : a.toFixed(2)) + " → 约 <b>" + Math.round(ep) +
+      "</b> 回合达标。α 每增大一倍，回合数大致减半（把 Q 拉向 target 的步子大了一倍）：" +
+      "0.1→286、0.2→106、0.5→40、1.0→20。再大就会开始震荡，这也是为什么没人用 α=1。";
+  }
+}
+function drawGammaMod() {
+  const g = +document.getElementById("aG").value;
+  const v = gammaWorth(g), vs = viewSteps(g);
+  document.getElementById("aGv").textContent = g.toFixed(2);
+  document.getElementById("aV").textContent = "−" + Math.abs(v).toFixed(3);
+  document.getElementById("aView").textContent = vs.toFixed(1) + " 步";
+
+  const p = prep(cvGamma), ctx = p.ctx, W = p.W, H = p.H;
+  const pad = { l: 54, r: 18, t: 30, b: 48 };
+  const X = function (v2) { return pad.l + (v2 - 0.5) / 0.49 * (W - pad.l - pad.r); };
+  const Y = function (v2) { return H - pad.b - (v2 + 6.2) / 5.2 * (H - pad.b - pad.t); };
+  const ax = pane(ctx, W, H, pad, [0.5, 0.6, 0.7, 0.8, 0.9, 0.99],
+                  [-6, -5, -4, -3, -2], X, Y, "折扣因子 γ", "V*(起点) = −Σγ^k",
+                  function (v2) { return v2.toFixed(2); });
+  const rows = M.gamma_scan.rows;
+  ctx.strokeStyle = "#c3ccd6"; ctx.lineWidth = 1.4; dash(ctx, true);
+  ctx.beginPath();
+  rows.forEach(function (r, i) {
+    const px = X(r.gamma), py = Y(r.V00_theory);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  });
+  ctx.stroke(); dash(ctx, false);
+  ctx.strokeStyle = BLUE; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  const n = 60;
+  for (let i = 0; i <= n; i++) {
+    const gg = 0.5 + 0.49 * i / n;
+    const px = X(gg), py = Y(gammaWorth(gg));
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  rows.forEach(function (r) {
+    ctx.fillStyle = BLUE;
+    ctx.beginPath(); ctx.arc(X(r.gamma), Y(r.V00_theory), 3.4, 0, 7); ctx.fill();
+  });
+  ctx.fillStyle = ORANGE;
+  ctx.beginPath(); ctx.arc(X(g), Y(v), 5.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = ORANGE; ctx.font = "600 11.5px 'Microsoft YaHei','PingFang SC',sans-serif";
+  ctx.textAlign = g > 0.85 ? "right" : "left";
+  ctx.fillText("γ=" + g.toFixed(2) + " → " + v.toFixed(2), X(g) + (g > 0.85 ? -9 : 9), Y(v) - 9);
+  ctx.font = FONT; ctx.textAlign = "left"; ctx.fillStyle = MUTE;
+  ctx.fillText("灰点 = gamma_scan 的实测（rel_err 全为 0）", ax.l + 2, ax.t + 10);
+}
+document.getElementById("aA").addEventListener("input", drawAlphaMod);
+document.getElementById("aG").addEventListener("input", drawGammaMod);
+
+/* ================= M6 表格规模计算器 ================= */
+const PRESETS = [
+  { dims: 2, bins: "4,4", acts: 4 },
+  { dims: 2, bins: "4,12", acts: 4 },
+  { dims: 2, bins: "20,20", acts: 4 },
+  { dims: 3, bins: "1000,36,20", acts: 3 },
+  { dims: 7056, bins: "2", acts: 4 }
+];
+function grp(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function powText(lg) {
+  if (lg < 12) return grp(Math.pow(10, lg));
+  return "≈10^" + Math.round(lg);
+}
+function calc() {
+  const dims = Math.max(1, Math.round(+document.getElementById("tDims").value || 1));
+  const acts = Math.max(1, Math.round(+document.getElementById("tActs").value || 1));
+  const raw = String(document.getElementById("tBins").value || "1");
+  const parts = raw.split(/[,，\s×xX]+/).map(Number).filter(function (v) { return isFinite(v) && v >= 1; });
+  let lgStates = 0, uniq = "每维 " + (parts[0] || 1) + " 档";
+  if (parts.length <= 1) {
+    const b = parts[0] || 1;
+    lgStates = dims * Math.log10(b);
+    uniq = dims + " 维 × " + b + " 档";
+  } else {
+    parts.forEach(function (p) { lgStates += Math.log10(p); });
+    uniq = parts.join(" × ") + " = " + powText(lgStates) + " 个状态";
+  }
+  const lgCells = lgStates + Math.log10(acts);
+  const en = lgCells < 12;
+  document.getElementById("tStates").textContent = powText(lgStates);
+  const cEl = document.getElementById("tCells");
+  cEl.textContent = powText(lgCells);
+  cEl.className = "v " + (lgCells <= 6.5 ? "ok" : (lgCells <= 9 ? "mid" : "bad"));
+  const bytes = lgCells + Math.log10(8);
+  document.getElementById("tMB").textContent =
+    bytes < 3 ? (Math.pow(10, bytes) / 1000).toFixed(1) + " KB"
+    : bytes < 6 ? (Math.pow(10, bytes - 6)).toFixed(1) + " MB"
+    : bytes < 9 ? (Math.pow(10, bytes - 9)).toFixed(1) + " GB"
+    : (bytes < 12 ? (Math.pow(10, bytes - 12)).toFixed(1) + " TB"
+    : "≈10^" + Math.round(bytes - 12) + " TB");
+  const j = document.getElementById("tJudge");
+  if (lgCells <= 6.5) { j.textContent = "完全可以跑"; j.className = "v ok"; }
+  else if (lgCells <= 9) { j.textContent = "能跑，内存开始咬人"; j.className = "v mid"; }
+  else { j.textContent = "别用表格法"; j.className = "v bad"; }
+  return { dims: dims, acts: acts, parts: parts, lgStates: lgStates, lgCells: lgCells, uniq: uniq };
+}
+function tableFill() {
+  const tb = document.querySelector("#tTable tbody");
+  tb.innerHTML = "";
+  M.table_size.forEach(function (r) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + r.scene + "</td><td>" +
+      (r.states ? grp(r.states) : "—") + "</td><td>" + r.actions + "</td><td><b>" +
+      (r.cells ? grp(r.cells) : "—") + "</b></td><td style='text-align:left'>" + (r.note || "") + "</td>";
+    tb.appendChild(tr);
+  });
+}
+document.querySelectorAll(".presets .btn").forEach(function (b) {
+  b.addEventListener("click", function () {
+    const p = PRESETS[+b.dataset.p];
+    document.getElementById("tDims").value = p.dims;
+    document.getElementById("tBins").value = p.bins;
+    document.getElementById("tActs").value = p.acts;
+    calc();
+  });
+});
+["tDims", "tBins", "tActs"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", calc);
+});
+
+/* ================= 目录高亮 ================= */
+const SEC_IDS = ["m1", "m2", "m3", "m4", "m5", "m6", "probe"];
+function syncNav() {
+  const y = window.scrollY + 140;
+  let cur = SEC_IDS[0];
+  SEC_IDS.forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el && el.offsetTop <= y) cur = id;
+  });
+  document.querySelectorAll(".topbar nav a").forEach(function (a) {
+    a.classList.toggle("on", a.getAttribute("href") === "#" + cur);
+  });
+  document.querySelectorAll("aside.toc a").forEach(function (a) {
+    a.classList.toggle("on", a.getAttribute("data-toc") === cur);
+  });
+}
+window.addEventListener("scroll", syncNav);
+window.addEventListener("resize", function () {
+  drawChain(); gDraw(); drawCliff(); drawBias(); drawAlphaMod(); drawGammaMod();
+});
+
+/* ================= 自动化校验接口：只返回裸数值 ================= */
+window.__probe = {
+  chainTrace: function () { return chainRun().qs1.map(function (v) { return Math.round(v * 1e6) / 1e6; }); },
+  chainTraceS2: function () { return chainRun().qs2.map(function (v) { return Math.round(v * 1e6) / 1e6; }); },
+  gridV00: function (alpha, gamma, eps, episodes) {
+    const st = { Q: gridBlank(), eps: eps, ep: 0 };
+    gridTrain(st, episodes, alpha, gamma, Math.min(0.05, eps), 0.995, mkRng(20260210));
+    return maxOf(st.Q[0]);
+  },
+  gridTheory: function (gamma) { return gridTheory(gamma, 6); },
+  tableCells: function (dims, bins, actions) { return Math.pow(bins, dims) * actions; },
+  overBias: function (K, seed) { return biasRun(K, seed, false).right - M.maxbias.theory; },
+  overBiasDouble: function (K, seed) { return biasRun(K, seed, true).right - M.maxbias.theory; },
+  biasCurve: function (dbl) { return (dbl ? BIAS_CURVE.d : BIAS_CURVE.q).slice(); },
+  alphaEpisodes: alphaEpisodes,
+  gammaWorth: gammaWorth,
+  metrics: M
+};
+
+/* ================= 启动 ================= */
+updateChain();
+gReset();
+drawCliff();
+drawBias();
+drawAlphaMod();
+drawGammaMod();
+tableFill();
+calc();
+syncNav();
+</script>
+</body>
+</html>
