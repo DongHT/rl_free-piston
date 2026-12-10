@@ -1,0 +1,1316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自由活塞机构：从零开始 · 交互式讲义</title>
+<style>
+  :root{
+    --bg:#0b0f13; --panel:#111820; --panel2:#0e141a; --line:#22303c;
+    --ink:#dde5ee; --dim:#8697a8; --dim2:#5f7182;
+    --amber:#e9a13b; --amber2:#f2c078; --cyan:#54c6d6; --red:#e05a3c; --green:#5fbf7f;
+    --mono:ui-monospace,"Cascadia Mono","Consolas","SFMono-Regular",monospace;
+    --serif:"Georgia","Songti SC","SimSun",serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:
+      radial-gradient(1200px 600px at 15% -10%, #16212b 0%, transparent 60%),
+      radial-gradient(900px 500px at 90% 5%, #172229 0%, transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-size:15px; line-height:1.75; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--cyan);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+
+  /* ---------- hero ---------- */
+  header.hero{padding:56px 0 26px;position:relative;overflow:hidden}
+  header.hero::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px);
+    opacity:.5;
+  }
+  .kicker{font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;color:var(--amber);
+    text-transform:uppercase;margin-bottom:14px}
+  h1{margin:0 0 14px;font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.6vw,50px);
+    line-height:1.16;letter-spacing:.01em}
+  h1 em{font-style:normal;color:var(--amber)}
+  .lede{max-width:760px;color:#b7c4d1;font-size:16px}
+  .lede b{color:var(--ink);font-weight:600}
+  .factbar{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;margin-top:30px;
+    background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .factbar div{background:var(--panel);padding:13px 16px}
+  .factbar .k{font-size:11.5px;color:var(--dim);letter-spacing:.06em}
+  .factbar .v{font-family:var(--mono);font-size:19px;color:var(--ink);margin-top:2px}
+  .factbar .v small{font-size:11px;color:var(--dim);margin-left:3px}
+  @media(max-width:760px){.factbar{grid-template-columns:repeat(2,1fr)}}
+
+  /* ---------- lab ---------- */
+  .lab{margin-top:34px;border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:var(--panel);box-shadow:0 20px 60px -30px #000}
+  .lab-head{display:flex;align-items:baseline;gap:12px;padding:13px 18px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,#16202a,#111820)}
+  .lab-head h2{margin:0;font-size:15px;font-weight:600;letter-spacing:.02em}
+  .lab-head .tag{font-family:var(--mono);font-size:10.5px;color:var(--cyan);border:1px solid #2b4a55;
+    padding:1px 7px;border-radius:999px;background:#0f2027}
+  .lab-head .hint{margin-left:auto;font-size:12px;color:var(--dim)}
+  .lab-body{display:grid;grid-template-columns:minmax(0,1fr) 296px}
+  @media(max-width:960px){.lab-body{grid-template-columns:1fr}}
+  .stage{padding:10px 12px;position:relative;background:var(--panel2);
+    display:flex;align-items:center;justify-content:center}
+  #scene{display:block;width:100%;height:auto;border-radius:8px}
+  .panel{padding:14px 16px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:13px}
+  @media(max-width:960px){.panel{border-left:0;border-top:1px solid var(--line)}}
+  .panel h3{margin:0 0 4px;font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim);font-weight:600}
+  .ctl{margin-bottom:9px}
+  .ctl .top{display:flex;justify-content:space-between;font-size:12.5px;align-items:baseline}
+  .ctl .top span{color:#b9c6d3}
+  .ctl .top output{font-family:var(--mono);color:var(--amber2);font-size:13px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:2px;
+    background:#243240;outline:none;margin:7px 0 0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#0b0f13;border:2.5px solid var(--amber);cursor:pointer;box-shadow:0 0 0 3px rgba(233,161,59,.12)}
+  input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#0b0f13;
+    border:2.5px solid var(--amber);cursor:pointer}
+  .btnrow{display:flex;gap:7px;margin-top:2px}
+  .btn{flex:1;font:inherit;font-size:12.5px;border:1px solid var(--line);background:#16202a;color:var(--ink);
+    border-radius:7px;padding:7px 6px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#1c2936;border-color:#2e4256}
+  .btn.on{background:#1d3440;border-color:#3c6a78;color:#9fe4ee}
+  .status{border-radius:8px;padding:9px 11px;font-size:12.5px;border:1px solid var(--line);
+    background:#0f1720;display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px currentColor;color:var(--green)}
+  .status.warn .dot{background:var(--amber);color:var(--amber)}
+  .status.bad .dot{background:var(--red);color:var(--red)}
+  .status b{font-weight:600}
+  .status small{display:block;color:var(--dim);font-size:11.5px;line-height:1.5}
+
+  /* ---------- readouts ---------- */
+  .kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+  .kpis div{background:var(--panel);padding:10px 14px}
+  .kpis .k{font-size:11px;color:var(--dim);letter-spacing:.04em}
+  .kpis .v{font-family:var(--mono);font-size:17px;margin-top:1px}
+  .kpis .v small{font-size:10.5px;color:var(--dim)}
+  .kpis .v.hot{color:var(--amber)}
+  @media(max-width:860px){.kpis{grid-template-columns:repeat(3,1fr)}}
+
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-top:1px solid var(--line)}
+  @media(max-width:860px){.charts{grid-template-columns:1fr}}
+  .chart{background:var(--panel2);padding:12px 14px 8px}
+  .chart .cap{font-size:11.5px;color:var(--dim);margin-bottom:6px;display:flex;justify-content:space-between}
+  .chart .cap b{color:#c3d0dc;font-weight:600}
+  canvas.plot{display:block;width:100%;height:auto}
+
+  /* ---------- article ---------- */
+  article{max-width:820px;margin:0 auto;padding:20px 24px 90px}
+  .toc{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;margin:26px 0 10px;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
+  @media(max-width:700px){.toc{grid-template-columns:1fr}}
+  .toc a{display:flex;gap:9px;font-size:13.5px;color:#b9c6d3;padding:2px 0}
+  .toc a:hover{color:var(--amber2)}
+  .toc .n{font-family:var(--mono);font-size:11.5px;color:var(--dim2);min-width:20px}
+
+  h2.ch{font-family:var(--serif);font-weight:400;font-size:26px;margin:52px 0 6px;
+    padding-top:26px;border-top:1px solid var(--line);position:relative;letter-spacing:.01em}
+  h2.ch .num{font-family:var(--mono);font-size:12px;color:var(--amber);letter-spacing:.18em;
+    display:block;margin-bottom:6px}
+  h3{font-size:16.5px;margin:28px 0 6px;font-weight:600;color:#e8eef5}
+  h4{font-size:14px;margin:20px 0 4px;font-weight:600;color:var(--amber2)}
+  p{margin:10px 0}
+  p,li{color:#c2cdd8}
+  strong{color:#eef3f8;font-weight:600}
+  code{font-family:var(--mono);font-size:13px;background:#16212b;color:#a8d8e2;
+    padding:1px 5px;border-radius:4px;border:1px solid #1d2c38}
+  ul,ol{margin:10px 0;padding-left:22px}
+  li{margin:5px 0}
+  .eq{font-family:var(--mono);font-size:13.5px;background:#0d151c;border:1px solid var(--line);
+    border-left:2px solid var(--amber);border-radius:0 8px 8px 0;padding:12px 16px;margin:14px 0;
+    color:#cfe0ea;overflow-x:auto;line-height:1.9}
+  .eq i{color:var(--dim);font-style:normal}
+  .note{border-left:2px solid var(--cyan);background:#0d1a20;padding:10px 14px;margin:14px 0;
+    border-radius:0 8px 8px 0;font-size:14px;color:#b6c6d3}
+  .warnbox{border-left:2px solid var(--red);background:#1a1210;padding:10px 14px;margin:14px 0;
+    border-radius:0 8px 8px 0;font-size:14px;color:#e0c3ba}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase}
+  td.num{font-family:var(--mono);text-align:right;color:#e4eef6}
+  tr.wall td{color:#e0a08c}
+  tr.fire td{color:#e0a08c}
+  caption{caption-side:bottom;font-size:11.5px;color:var(--dim2);padding-top:8px;text-align:left}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  @media(max-width:700px){.cards{grid-template-columns:1fr}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:var(--panel)}
+  .card .t{font-size:13.5px;font-weight:600;color:#e8eef5;margin-bottom:3px}
+  .card .d{font-size:12.8px;color:#a9b8c6;line-height:1.6}
+  .card .tag{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.06em}
+
+  details{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0;background:var(--panel2)}
+  details summary{cursor:pointer;font-size:14px;color:#cfdbe6;font-weight:600}
+  details[open] summary{color:var(--amber2);margin-bottom:6px}
+  details p{font-size:13.5px}
+
+  .terms dl{display:grid;grid-template-columns:150px 1fr;gap:8px 16px;margin:14px 0;font-size:13.5px}
+  .terms dt{font-family:var(--mono);color:var(--amber2);font-size:12.5px}
+  .terms dd{margin:0;color:#bcc9d5}
+  @media(max-width:640px){.terms dl{grid-template-columns:1fr;gap:2px 0}.terms dd{margin-bottom:10px}}
+
+  footer{border-top:1px solid var(--line);padding:26px 0 60px;color:var(--dim);font-size:12.5px}
+  .src{font-family:var(--mono);font-size:11.5px;color:var(--dim2)}
+</style>
+</head>
+<body>
+<header class="hero wrap">
+  <div class="kicker">Interactive Lecture · 01</div>
+  <h1>自由活塞：把曲轴拿掉之后<br><em>活塞还知道该停在哪儿吗？</em></h1>
+  <p class="lede">
+    常规发动机里，曲柄连杆机构把活塞的位置<b>焊死</b>成转角的函数——行程、死点、压缩比全是几何决定的。
+    把曲轴拆掉，活塞就只剩一条规矩：<b>F = ma</b>。它停在哪里、走多远、压缩比多大，全都变成
+    <b>运行结果</b>而不是设计输入。这一页从零讲清这件事：为什么这样反而有优势，又为什么让控制工程师头疼。
+    页面中间那台机器是<b>真在算</b>的——一维动力学逐步积分，所有读数都能在
+    <code>code/free_piston.py</code> 里复现。
+  </p>
+  <div class="factbar">
+    <div><div class="k">运行频率</div><div class="v" id="factF">36.6<small>Hz</small></div></div>
+    <div><div class="k">活塞行程</div><div class="v" id="factS">56.1<small>mm</small></div></div>
+    <div><div class="k">有效压缩比</div><div class="v" id="factCR">11.4</div></div>
+    <div><div class="k">电输出</div><div class="v" id="factP">4.76<small>kW</small></div></div>
+  </div>
+</header>
+
+<div class="wrap">
+<section class="lab">
+  <div class="lab-head">
+    <h2>交互台：对置双腔自由活塞直线发电机</h2>
+    <span class="tag">实时动力学仿真</span>
+    <span class="hint">拖动滑块看它撞缸、失火、还是稳住</span>
+  </div>
+  <div class="lab-body">
+    <div class="stage">
+      <canvas id="scene" width="980" height="330"></canvas>
+    </div>
+    <aside class="panel">
+      <div>
+        <h3>负载</h3>
+        <div class="ctl">
+          <div class="top"><span>电磁阻尼 c<sub>em</sub></span><output id="oEm">250</output></div>
+          <input type="range" id="sEm" min="180" max="330" step="1" value="250">
+        </div>
+        <h3>燃料</h3>
+        <div class="ctl">
+          <div class="top"><span>每腔放热 Q</span><output id="oQ">130 J</output></div>
+          <input type="range" id="sQ" min="90" max="170" step="1" value="130">
+        </div>
+        <h3>播放</h3>
+        <div class="ctl">
+          <div class="top"><span>慢放倍率</span><output id="oSp">1 / 6</output></div>
+          <input type="range" id="sSp" min="1" max="20" step="1" value="6">
+        </div>
+      </div>
+      <div class="status" id="status">
+        <span class="dot"></span>
+        <div><b id="stTitle">运行中</b><small id="stSub">压缩比 11.4 · 每循环两次点火</small></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn on" id="bForce">力矢量</button>
+        <button class="btn" id="bReset">重启动</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn" data-preset="250">标称</button>
+        <button class="btn" data-preset="215">过轻载</button>
+        <button class="btn" data-preset="312">过载</button>
+      </div>
+    </aside>
+  </div>
+  <div class="kpis">
+    <div><div class="k">频率</div><div class="v" id="kF">—<small>Hz</small></div></div>
+    <div><div class="k">行程</div><div class="v" id="kS">—<small>mm</small></div></div>
+    <div><div class="k">有效压缩比</div><div class="v" id="kCR">—</div></div>
+    <div><div class="k">峰值缸压</div><div class="v hot" id="kPmax">—<small>bar</small></div></div>
+    <div><div class="k">电功率</div><div class="v" id="kPw">—<small>kW</small></div></div>
+    <div><div class="k">活塞峰值速度</div><div class="v" id="kV">—<small>m/s</small></div></div>
+  </div>
+  <div class="charts">
+    <div class="chart">
+      <div class="cap"><span><b>p–V 示功图</b>（左腔，最近一个循环）</span><span class="src">V = A·ℓ</span></div>
+      <canvas class="plot" id="pv" width="560" height="240"></canvas>
+    </div>
+    <div class="chart">
+      <div class="cap"><span><b>位移与速度</b>（最近 2.5 个循环）</span><span class="src">x 右正</span></div>
+      <canvas class="plot" id="wave" width="560" height="240"></canvas>
+    </div>
+  </div>
+</section>
+</div>
+
+<article>
+
+<div class="toc">
+  <a href="#c1"><span class="n">01</span>曲轴规定了什么，又拿走了什么</a>
+  <a href="#c2"><span class="n">02</span>“自由”到底自由在哪</a>
+  <a href="#c3"><span class="n">03</span>一个家族，五种机器</a>
+  <a href="#c4"><span class="n">04</span>一次完整的工作循环</a>
+  <a href="#c5"><span class="n">05</span>它凭什么自己找到行程</a>
+  <a href="#c6"><span class="n">06</span>拆开看：五个关键部件</a>
+  <a href="#c7"><span class="n">07</span>把它写成方程</a>
+  <a href="#c8"><span class="n">08</span>为什么难：三个失效现场</a>
+  <a href="#c9"><span class="n">09</span>优缺点对照</a>
+  <a href="#c10"><span class="n">10</span>五个常见误解</a>
+  <a href="#c11"><span class="n">11</span>从 Junkers 到今天</a>
+  <a href="#c12"><span class="n">12</span>术语表与自测</a>
+</div>
+
+<h2 class="ch" id="c1"><span class="num">CHAPTER 01</span>曲轴规定了什么，又拿走了什么</h2>
+
+<p>先看一台最普通的单缸往复机。曲柄半径 <code>r</code>、连杆长 <code>l</code>、曲轴转角 <code>θ</code>，活塞销的位置被一个闭式几何关系钉死：</p>
+
+<div class="eq">
+x(θ) = r(1 − cos θ) + l(1 − √(1 − λ²sin²θ))，&nbsp; λ = r / l
+</div>
+
+<p>这个式子看着平淡，但它一次性决定了四件事：</p>
+
+<table>
+  <thead><tr><th>被决定的东西</th><th>怎么被决定</th><th>代价</th></tr></thead>
+  <tbody>
+    <tr><td><b>行程</b></td><td>x 的最大最小值之差 = 2r</td><td>要改行程就得换曲轴</td></tr>
+    <tr><td><b>死点位置</b></td><td>θ = 0° 和 180°，永远不动</td><td>压缩比是一个出厂常数</td></tr>
+    <tr><td><b>运动规律</b></td><td>x(t) 完全由 θ(t) 决定</td><td>活塞在 TDC 附近停留时间由几何定死，燃烧持续期只能迁就它</td></tr>
+    <tr><td><b>循环稳定性</b></td><td>飞轮把循环间的能量差吸收掉</td><td>多了一整套转动惯量和轴承</td></tr>
+  </tbody>
+  <caption>曲柄连杆机构用几何约束换来了确定性。这是它最大的优点，也是它效率上限的来源。</caption>
+</table>
+
+<p>还有一项常被忽略的副产品：<strong>侧向力</strong>。连杆是斜的，活塞上的气体力会分解出一个垂直压向缸壁的分量</p>
+
+<div class="eq">
+N = F · tan β，&nbsp; β = arcsin(λ sin θ)
+</div>
+
+<p>这个力不做功，只制造摩擦和磨损。缸内压力 80 bar、缸径 60 mm 时气体力约 22.6 kN；β 的峰值在 θ=90° 处为 18.2°，侧向力 7.44 kN；θ=62° 处是 6.49 kN——相当于 0.66 吨的力一直把活塞往缸壁上摁。润滑、缸套寿命、机油消耗，大半是这个力的账单。</p>
+
+<div class="note">
+一句话记住：<b>曲轴是"位置发生器"，不是"力发生器"。</b>它靠几何把活塞锁在一条固定轨迹上，所以发动机的所有参数只能在<b>一个设计点</b>附近做到最优。换一种燃料、换一个负荷，就离开最佳点。
+</div>
+
+<h2 class="ch" id="c2"><span class="num">CHAPTER 02</span>“自由”到底自由在哪</h2>
+
+<p>把曲轴、连杆、飞轮全拆掉，只留活塞和它上面所有的运动件——这个整体叫<strong>动子</strong>（mover / translator）。它现在只服从一条定律：</p>
+
+<div class="eq">
+m · ẍ = ΣF = A(p<sub>L</sub> − p<sub>R</sub>) − F<sub>em</sub> − F<sub>f</sub>
+</div>
+
+<p>左边是惯量，右边是两端气体压力差、电磁力、摩擦力。没有 θ，没有 r，没有任何一个参数告诉你"活塞应该停在哪里"。</p>
+
+<p>于是发生了一次根本性的身份转换：</p>
+
+<table>
+  <thead><tr><th></th><th>曲轴机</th><th>自由活塞机</th></tr></thead>
+  <tbody>
+    <tr><td>系统类型</td><td>运动学机构（几何约束）</td><td>动力学系统（力约束）</td></tr>
+    <tr><td>状态变量</td><td>一个 θ</td><td>x 和 v（二阶系统）</td></tr>
+    <tr><td>行程 / 压缩比</td><td>设计输入</td><td><b>运行结果</b></td></tr>
+    <tr><td>死点</td><td>结构上存在</td><td>只存在于软件里（要测、要算、要控）</td></tr>
+    <tr><td>循环间稳定性</td><td>飞轮保证</td><td>每循环能量必须自己配平</td></tr>
+  </tbody>
+</table>
+
+<p>这句话值得停一下：<strong>自由活塞的"死点"不是机械零件，是一个被控制住的状态。</strong>传感器测出活塞位置，控制器判断"这一趟有没有压到位"，再决定下一次喷多少油。没有这套闭环，它转不了几分钟。</p>
+
+<h3>为什么值得付这个代价</h3>
+
+<ul>
+  <li><strong>结构件少一大半。</strong>没有曲轴、连杆大头、飞轮、正时齿轮、凸轮轴。一台 5 kW 级的自由活塞直线发电机，运动件只有"活塞＋连杆＋动子铁芯"这一个整体。</li>
+  <li><strong>没有侧向力。</strong>活塞杆和缸孔同轴，气体力没有垂直分量，摩擦损失显著下降，也为"无油润滑 / 间隙密封"留出了可能。</li>
+  <li><strong>压缩比可变。</strong>这是最实用的好处：燃料从汽油换到天然气、甲醇、氢气，只需让死点位置变一点，不用改硬件。</li>
+  <li><strong>天生适合直线发电。</strong>活塞本来就在做直线运动，再接一个直线电机直接发电，省掉"直线 → 旋转 → 再发电"的两道转换。</li>
+</ul>
+
+<h2 class="ch" id="c3"><span class="num">CHAPTER 03</span>一个家族，五种机器</h2>
+
+<p>"自由活塞"不是某一种机器，是一族机器的共同前提。它们都拿掉了曲轴，区别在于<strong>活塞的动能最后变成了什么</strong>。</p>
+
+<div class="cards">
+  <div class="card">
+    <div class="tag">1920s / 压力</div>
+    <div class="t">① 自由活塞压缩机</div>
+    <div class="d">活塞两端各压一种气体，一头是燃烧室、一头是被压缩的工艺气体。Pescara 在 1920 年代做出的原型机就是这个思路。活塞的动能直接变成气体压力能。</div>
+  </div>
+  <div class="card">
+    <div class="tag">1930s–1950s / 燃气</div>
+    <div class="t">② 自由活塞燃气发生器</div>
+    <div class="d">活塞不求输出功，只求把燃气压到几个大气压，送给后面的燃气轮机。Junkers 用它给飞机发动机增压，SIGMA 在 1950 年代把它做成了船用辅机。</div>
+  </div>
+  <div class="card">
+    <div class="tag">1950s– / 液压</div>
+    <div class="t">③ 自由活塞液压泵</div>
+    <div class="d">活塞推动液压缸柱塞，把能量灌进液压蓄能器。工程机械与越野车辆上研究过，好处是省掉机械变速箱。</div>
+  </div>
+  <div class="card">
+    <div class="tag">2000s– / 电</div>
+    <div class="t">④ 自由活塞直线发电机（FPLG）</div>
+    <div class="d">当前最主流。动子上嵌永磁体或铁芯，缸壁外侧是定子绕组。活塞运动直接在线圈里感应出电动势。增程器、备用电源、分布式发电都在用它。</div>
+  </div>
+  <div class="card">
+    <div class="tag">1980s– / 外燃</div>
+    <div class="t">⑤ 自由活塞斯特林机</div>
+    <div class="d">没有燃烧室在活塞上，热从外面来。活塞-排挤器组件由气体弹簧耦合，靠线性发电机取功。NASA 的 RE-1000、Sunpower 的机型是这一支的代表。</div>
+  </div>
+  <div class="card">
+    <div class="tag">注意</div>
+    <div class="t">它们不是同一个东西</div>
+    <div class="d">①③④ 是内燃或外驱动，②是"燃气生成器"（不发电也不输出轴功），⑤是外燃热机。共享的只有一条：活塞位置由力平衡决定。</div>
+  </div>
+</div>
+
+<p>本页的仿真对象是<strong>④</strong>，而且是其中最简单的拓扑：一个刚性动子，两端各一个燃烧室，相位差半个周期交替点火。它的好处是一维、可解析、能一眼看懂；代价是它只是真实机型的一个切面（见 <a href="#c6">第 6 章</a>的走法差异）。</p>
+
+<h2 class="ch" id="c4"><span class="num">CHAPTER 04</span>一次完整的工作循环</h2>
+
+<p>自由活塞不能做四冲程——四冲程需要一个确定的"上止点停留"来换气，而这里没有东西能保证停留。所以它几乎都是<strong>两冲程</strong>：每个来回，每个燃烧室完成一次完整循环。</p>
+
+<p>记住几何约定：动子向右移 <code>x &gt; 0</code> 时，左腔变长、右腔变短。两腔的腔长分别是</p>
+
+<div class="eq">
+ℓ<sub>L</sub> = L<sub>0</sub> + x，&nbsp; ℓ<sub>R</sub> = L<sub>0</sub> − x，&nbsp; ℓ<sub>L</sub> + ℓ<sub>R</sub> = 2L<sub>0</sub> = 常数
+</div>
+
+<p>这个"和是常数"很关键：两个腔是<strong>互补</strong>的。一边膨胀多少，另一边就被压缩多少。所以一个腔的膨胀功和另一个腔的压缩负功天然部分抵消，净力只是压力差。</p>
+
+<h3>四个阶段（以左腔为例）</h3>
+
+<table>
+  <thead><tr><th>阶段</th><th>活塞在做什么</th><th>缸内压力</th><th>能量方向</th></tr></thead>
+  <tbody>
+    <tr><td><b>扫气</b></td><td>ℓ<sub>L</sub> ≥ ℓ<sub>close</sub>，气口敞开</td><td>≈ 扫气压力 p<sub>sc</sub>（略高于大气）</td><td>新鲜空气把废气推出，少量短路损失</td></tr>
+    <tr><td><b>压缩</b></td><td>活塞向端盖走，ℓ 变小</td><td>p = p<sub>sc</sub>(ℓ<sub>close</sub>/ℓ)<sup>n<sub>c</sub></sup></td><td>动子动能 → 气体弹性能</td></tr>
+    <tr><td><b>燃烧</b></td><td>ℓ 到最小（上止点），速度过零</td><td>定容放热，瞬间抬升</td><td>化学能 → 压力能（温度也跳升）</td></tr>
+    <tr><td><b>膨胀</b></td><td>活塞离开端盖，ℓ 变大</td><td>p = p<sub>ref</sub>(ℓ<sub>ref</sub>/ℓ)<sup>n<sub>e</sub></sup></td><td>气体膨胀做功 → 动子动能 + 电磁输出</td></tr>
+  </tbody>
+</table>
+
+<p>右腔同步进行，但相位差半个周期：左腔压缩时它在膨胀，左腔点火时它正在排气。所以在示功图上你看到的是两条错开的闭环。</p>
+
+<div class="note">
+<b>为什么必须两冲程，还有一个深层原因：</b>四冲程的"排气—进气"两个冲程是靠曲轴的旋转把活塞拖着走完的。自由活塞没有东西"拖"，任何一个不做功的冲程都会让动子减速到停。两冲程把换气挤进膨胀末端和压缩初端的重叠区，正是为了每个冲程都在做功能。
+</div>
+
+<h2 class="ch" id="c5"><span class="num">CHAPTER 05</span>它凭什么自己找到行程</h2>
+
+<p>这是整个自由活塞最核心、也最反直觉的一节。答案只有两个字：<strong>配平</strong>。</p>
+
+<p>一个循环里，动子从"最左"出发回到"最左"，动能的净变化是零。所以所有能量项必须相加为零：</p>
+
+<div class="eq">
+∮ A(p<sub>L</sub> − p<sub>R</sub>) dx &nbsp;=&nbsp; W<sub>em</sub> + W<sub>f</sub> &nbsp;&nbsp;<i>（指示功 = 电磁取出 + 摩擦耗散）</i>
+</div>
+
+<p>燃烧每循环注入的能量是<strong>固定的</strong>（喷多少油就是多少）。于是振幅变成一个被"逼"出来的量：</p>
+
+<ul>
+  <li>如果这一趟走得<strong>太远</strong>（振幅偏大）：压缩比升高，压缩负功按 <code>CR<sup>n−1</sup></code> 上升，剩下的能量不够把活塞推到那么远 → 下一趟自然收回来。</li>
+  <li>如果走得<strong>太近</strong>（振幅偏小）：压缩不足，气体弹簧太软，压缩负功小、剩余能量多 → 下一趟自然推远一点。</li>
+</ul>
+
+<p>两个方向都朝中间走，所以存在一个<strong>稳定的能量平衡点</strong>。这就是为什么自由活塞虽然"没有死点"，却能稳定地一遍一遍跑下去。仿真里这个收敛过程只有 5–6 个循环。</p>
+
+<h3>但平衡点被两堵墙夹住</h3>
+
+<p>本页仿真的实测结果（参数见 <a href="#c7">第 7 章</a>，负载从 190 扫到 310）：</p>
+
+<table id="tblSweep">
+  <thead><tr><th>c<sub>em</sub> (N·s/m)</th><th class="num">行程 (mm)</th><th class="num">压缩比</th><th class="num">频率 (Hz)</th><th class="num">峰值缸压 (bar)</th><th class="num">电功率 (kW)</th><th>状态</th></tr></thead>
+  <tbody><!-- filled by JS --></tbody>
+  <caption>同一台机器、同样的燃料量，只改电磁负载。<b>行程与压缩比不是常数</b>——这就是自由活塞与曲轴机最直观的差别。撞缸区与失火区之间，可用窗口只有约 ±20%。</caption>
+</table>
+
+<p>两堵墙分别是：</p>
+<ul>
+  <li><strong>撞缸（负载太轻）</strong>：能量多到活塞直接怼到端盖上。仿真里行程被机械限位 59 mm 卡住，每次撞击按恢复系数 0.5 弹回——真实机器上这意味着几分钟内报废。</li>
+  <li><strong>失火停机（负载太重）</strong>：每循环被取走的能量超过燃烧能提供的，振幅逐周期收缩，压缩比一路掉到点不着火，然后彻底停下（<a href="#c8">第 8 章</a>有完整时间序列）。</li>
+</ul>
+
+<div class="warnbox">
+<b>所以自由活塞的第一性难题不是"能不能做出来"，而是"能不能一直待在窗口里"。</b>负载、燃料热值、进气温度、缸壁磨损，任何一项漂移都会把工作点往墙上推。这就是为什么它 1950 年代就做出过原型，却等到电力电子和嵌入式控制成熟后才重新变得有竞争力。
+</div>
+<h2 class="ch" id="c6"><span class="num">CHAPTER 06</span>拆开看：五个关键部件</h2>
+
+<h3>① 直线电机：把活塞的动能接走</h3>
+
+<p>它在结构上就是一台被剖开、摊平了的旋转电机。动子上贴永磁体（或做成凸极铁芯），定子槽里嵌三相绕组。活塞一动，磁通穿过线圈，产生反电动势：</p>
+
+<div class="eq">
+e = k<sub>e</sub> · v，&nbsp;&nbsp; F<sub>em</sub> = k<sub>f</sub> · i，&nbsp;&nbsp; P<sub>em</sub> = e · i
+</div>
+
+<p>接上负载（电阻或并网逆变器）就有电流，电流又产生阻碍运动的力——<strong>对机械端来说，它就是一个可调的阻尼器</strong>。这一点很重要：电磁力不是干扰项，而是自由活塞最重要的一根<em>控制手柄</em>。想让它多发电，加大电流；想让它停，把能量全部取走。</p>
+
+<div class="note">
+本页仿真把电机简化成速度阻尼 <code>F<sub>em</sub> = c<sub>em</sub>·v</code>，忽略了电感的动态和电流环的延迟。真实系统里电流环带宽通常是 kHz 级，比活塞运动（约 40 Hz）快得多，所以这个简化在<b>看趋势</b>时是成立的；但要做控制器设计，必须把电气动态放进去。
+</div>
+
+<h3>② 气口与扫气：没有曲轴之后最麻烦的事</h3>
+
+<p>两冲程要在极短的时间里把废气换成新鲜空气。曲轴机靠"活塞在 TDC 停留"这段相对宽裕的时间窗；自由活塞没有停留，扫气窗口完全由活塞速度决定。三种典型做法：</p>
+
+<table>
+  <thead><tr><th>方案</th><th>气口布置</th><th>特点</th></tr></thead>
+  <tbody>
+    <tr><td><b>回流扫气</b></td><td>进气口与排气口在同一侧缸壁，气流在缸内拐一个 U 形</td><td>结构最简单，但新鲜空气容易短路跑掉，扫气效率低</td></tr>
+    <tr><td><b>单流扫气</b></td><td>进气口在一端，排气口（或排气阀）在另一端，气流单向贯通</td><td>扫气效率高、残余废气少，<b>对置活塞天然满足</b>——一个活塞管进气口，另一个管排气口</td></tr>
+    <tr><td><b>外部扫气泵</b></td><td>另配罗茨泵/离心压气机提供扫气压力</td><td>自由度最大，但多一个附件，抵消了一部分"结构简单"的优势</td></tr>
+  </tbody>
+</table>
+
+<p>本页仿真里左右两腔的气口都开在 <code>ℓ<sub>close</sub> = 45 mm</code> 处，活塞面越过这个位置就与气口连通，压力回到扫气压力 <code>p<sub>sc</sub> = 1.3 bar</code>。这是"单口"简化：真实的单流扫气会分成排气口（开得早）和进气口（开得晚）。</p>
+
+<h3>③ 反弹腔：另一种拓扑里的"回位弹簧"</h3>
+
+<p>还有一种比本页更常见的走法：<strong>两个活塞对置、中间共用一个燃烧室，两端各有一个封闭气腔</strong>（叫反弹腔，bounce chamber）。这时活塞的回位不是靠对面的燃烧室，而是靠端部气腔的压缩——等于一个气体弹簧。</p>
+
+<p>反弹腔的妙处在于它<strong>可调</strong>：往里充气或放气，就改变了回位力和刚度，于是死点位置可以被"推"回去。这在控制策略里是除了喷油量之外的第二个执行器。Junkers 的自由活塞燃气发生器、Toyota 的 FPLG 样机、Mainspring 的线性发电机都属于这一支。</p>
+
+<table>
+  <thead><tr><th></th><th>双燃烧室（本页仿真）</th><th>中央燃烧室 + 反弹腔</th></tr></thead>
+  <tbody>
+    <tr><td>每循环点火</td><td>2 次（两端交替）</td><td>1 次（中间一个腔）</td></tr>
+    <tr><td>回位来源</td><td>对面燃烧室的压缩</td><td>两端气垫</td></tr>
+    <tr><td>额外控制量</td><td>少</td><td>反弹腔压力（可充放气）</td></tr>
+    <tr><td>结构</td><td>两套配气、两套喷油</td><td>一套配气，两端气腔</td></tr>
+    <tr><td>典型代表</td><td>双作用自由活塞机</td><td>Junkers / Toyota / Mainspring</td></tr>
+  </tbody>
+</table>
+
+<h3>④ 密封与对中：一个被低估的难点</h3>
+
+<p>没有侧向力是好事，但它带来一个新问题：<strong>活塞凭什么不磕缸壁？</strong>传统活塞靠曲轴和连杆的几何定位，自由活塞只有一个自由度，理论上活塞杆和缸孔同轴，但加工公差、热变形、电磁力偏心都会把它推歪。工程上有三种应对：</p>
+<ul>
+  <li><strong>导向环 / 支撑环</strong>：最保守，用耐磨材料（如 PEEK 复合）承担径向载荷。</li>
+  <li><strong>气浮 / 气膜支撑</strong>：利用高压气体在间隙里形成气膜，需要精确的间隙控制。</li>
+  <li><strong>磁浮 / 直线导轨</strong>：用于高端样机，成本和复杂度高。</li>
+</ul>
+
+<h3>⑤ 传感器与控制器：真正的"曲轴"</h3>
+
+<p>这句话值得完整引用一遍：<strong>自由活塞的"曲轴"是软件。</strong>典型控制回路是这样的：</p>
+
+<div class="eq">
+死点位置 ℓ<sub>tdc</sub>（实测） → 与目标值比较 → PI 控制器 → 喷油量 / 点火时刻 / 电机负载<br>
+<span style="color:#5f7182">（同时还有一个更快的内环：电流环，负责把电磁力按指令施加）</span>
+</div>
+
+<p>测量手段：线性位移传感器（LVDT、磁栅、霍尔阵列）、缸压传感器（判断燃烧相位）、以及用反电动势反推位置的无传感器方案。控制周期必须是毫秒级，因为一个循环只有 27 ms。</p>
+
+<h2 class="ch" id="c7"><span class="num">CHAPTER 07</span>把它写成方程</h2>
+
+<p>把前面所有文字翻译成可以积分的式子，就这三组。</p>
+
+<h3>运动方程</h3>
+<div class="eq">
+m ẍ = A(p<sub>L</sub> − p<sub>R</sub>) − (c<sub>em</sub> + c<sub>f</sub>) ẋ
+</div>
+
+<h3>两腔的压力（多变过程 + 定容放热）</h3>
+<div class="eq">
+压缩：&nbsp; p = p<sub>sc</sub> (ℓ<sub>close</sub> / ℓ)<sup>n<sub>c</sub></sup><br>
+点火：&nbsp; p<sub>ref</sub> = p<sub>comp</sub> + (γ − 1) · Q / V<sub>tdc</sub>，&nbsp; V<sub>tdc</sub> = A · ℓ<sub>tdc</sub><br>
+膨胀：&nbsp; p = p<sub>ref</sub> (ℓ<sub>ref</sub> / ℓ)<sup>n<sub>e</sub></sup><br>
+扫气：&nbsp; ℓ ≥ ℓ<sub>close</sub> 时 p = p<sub>sc</sub>
+</div>
+
+<p>注意第二式的形式：<strong>放热量 Q 是常数，压力增量却与 1/ℓ<sub>tdc</sub> 成正比</strong>。这意味着同样烧一勺油，压缩得越狠（ℓ<sub>tdc</sub> 越小），压力峰值越高、做功越多。自由活塞的"可变压缩比"就体现在这个 1/ℓ<sub>tdc</sub> 上。</p>
+
+<h3>本页仿真的参数</h3>
+<table>
+  <thead><tr><th>符号</th><th>含义</th><th class="num">数值</th></tr></thead>
+  <tbody>
+    <tr><td>D</td><td>缸径</td><td class="num">60 mm</td></tr>
+    <tr><td>A</td><td>活塞面积</td><td class="num">28.27 cm²</td></tr>
+    <tr><td>m</td><td>动子质量（两活塞＋连杆＋铁芯）</td><td class="num">5.0 kg</td></tr>
+    <tr><td>L₀</td><td>x = 0 时活塞面到端盖距离</td><td class="num">32 mm</td></tr>
+    <tr><td>ℓ<sub>close</sub></td><td>气口关闭对应的腔长</td><td class="num">45 mm</td></tr>
+    <tr><td>ℓ<sub>min</sub></td><td>机械余隙（撞缸限位）</td><td class="num">2.5 mm</td></tr>
+    <tr><td>Q</td><td>每腔每次燃烧放热</td><td class="num">130 J</td></tr>
+    <tr><td>p<sub>sc</sub></td><td>扫气压力</td><td class="num">1.3 bar</td></tr>
+    <tr><td>n<sub>c</sub> / n<sub>e</sub></td><td>压缩 / 膨胀多变指数</td><td class="num">1.34 / 1.37</td></tr>
+    <tr><td>γ</td><td>定容放热的比热比</td><td class="num">1.35</td></tr>
+    <tr><td>c<sub>em</sub></td><td>电磁阻尼（负载）</td><td class="num">250 N·s/m</td></tr>
+    <tr><td>c<sub>f</sub></td><td>摩擦阻尼</td><td class="num">25 N·s/m</td></tr>
+  </tbody>
+  <caption>参数是教学示意值，标定到"频率几十赫兹、行程几十毫米、缸压几十巴、功率几千瓦"这一档真实样机的量级，不对应任何具体型号。</caption>
+</table>
+
+<h3>为什么只能数值积分</h3>
+<p>三个原因叠在一起：压力是 <code>ℓ</code> 的非整数次幂（1.34、1.37），系统是分段定义的（压缩/膨胀/扫气三种状态），而且状态切换的时刻本身由解决定（到达上止点才点火、越过气口才泄压）。这是一类典型的<strong>事件驱动混合系统</strong>，没有闭式解。本页用的是定步长梯形积分，步长 10 μs——一个 27 ms 的循环走 2730 步。</p>
+
+<p>如何确认积分没错？关掉燃烧和阻尼、让气口永不打开，看"动能 + 气体弹性能"是否守恒：</p>
+
+<div class="eq">
+相对能量漂移 = <b>0.19%</b>&nbsp;&nbsp;<i>（dt = 2 μs，30000 步，见 code/free_piston.py 的 conservative_check）</i>
+</div>
+
+<p>再检查能量账本：稳态下一个循环的指示功 143.2 J，电磁取走 130.2 J，摩擦耗散 13.0 J，残差 2.3×10⁻⁶——账是平的。</p>
+
+<h2 class="ch" id="c8"><span class="num">CHAPTER 08</span>为什么难：三个失效现场</h2>
+
+<p>"能量自平衡"听起来很稳，但平衡点周围的空间很窄。下面三个场景都能在交互台上复现。</p>
+
+<h3>现场一：负载太轻 → 撞缸</h3>
+<p>把负载滑到 215 N·s/m 附近，能量取不完，活塞会一路加速到底，直接顶到端盖。仿真里行程被 59 mm 的机械限位卡住，每次撞击按恢复系数 0.5 弹回；真实机器上这是几分钟内报废的故障。更麻烦的是撞缸状态下所有读数都失真——压缩比、缸压、功率全部是假的。</p>
+
+<h3>现场二：负载太重 → 失火停机</h3>
+<p>把负载从 250 一步跳到 315，逐周期记录死点位置和点火次数：</p>
+
+<table id="tblStall">
+  <thead><tr><th>阶跃后第 n 个循环</th><th class="num">死点腔长 ℓ<sub>tdc</sub> (mm)</th><th class="num">压缩比</th><th class="num">本循环点火次数</th><th>说明</th></tr></thead>
+  <tbody><!-- JS --></tbody>
+  <caption>数据来自 code/free_piston.py 的 stall_response()。第 2 个循环只有一腔点着，第 3 个循环两腔都点不着，压缩比掉到 1.6，机器停在中位。</caption>
+</table>
+
+<p>看清这个过程：<strong>真正致命的不是能量不够，而是它导致了压缩比下降，而压缩比下降又让下一次更难着</strong>。这是一个正反馈。曲轴机不会这样，因为它的压缩比是几何常数，哪怕燃烧恶化，下一次仍然是同样的压缩比，还有机会恢复。</p>
+
+<h3>现场三：死点漂移——没有曲轴的代价</h3>
+<p>曲轴机的上止点是一个钢件的位置，几万小时不变。自由活塞的上止点是"上一次配平的结果"。把负载从 250 阶跃到 285，实测死点从 4.64 mm 漂到 5.77 mm，用了 6 个循环稳定下来。</p>
+
+<div class="eq">
+ℓ<sub>tdc</sub>: &nbsp;4.64 → 5.38 → 5.65 → 5.73 → 5.76 → 5.77 mm（稳定）
+</div>
+
+<p>漂移本身不算故障，漂到撞缸或失火才算。所以控制器要做的事，就是把这个漂移"顶"回目标值——通常靠调喷油量，也有的方案调反弹腔压力或电机负载。这就是为什么一台自由活塞样机的控制器代码量，往往比它的机械图纸还多。</p>
+
+<h2 class="ch" id="c9"><span class="num">CHAPTER 09</span>优缺点对照</h2>
+
+<div class="cards">
+  <div class="card">
+    <div class="tag">优点</div>
+    <div class="t">结构极简</div>
+    <div class="d">没有曲轴、连杆大头、飞轮、凸轮轴、正时链。运动件只有一个整体，零件数量大幅下降，制造成本和故障点都随之下降。</div>
+  </div>
+  <div class="card">
+    <div class="tag">优点</div>
+    <div class="t">摩擦与磨损低</div>
+    <div class="d">活塞没有侧向力，活塞环法向载荷小；理论上传热与摩擦损失都低于曲轴机，且为干摩擦/间隙密封留出可能。</div>
+  </div>
+  <div class="card">
+    <div class="tag">优点</div>
+    <div class="t">可变压缩比</div>
+    <div class="d">最实用的优势。换燃料（汽油→天然气→甲醇→氢）只需改控制目标，不必改硬件；负荷变化时也能把压缩比调到效率更高的位置。</div>
+  </div>
+  <div class="card">
+    <div class="tag">优点</div>
+    <div class="t">天生对齐直线发电</div>
+    <div class="d">活塞本来就走直线，直接接直线电机，省掉曲柄—旋转—再发电的两道能量转换，也省掉了中间那一整套轴系。</div>
+  </div>
+  <div class="card">
+    <div class="tag">缺点</div>
+    <div class="t">必须闭环控制</div>
+    <div class="d">开环跑不稳。需要位置/压力传感器、毫秒级控制器、可靠的点火与喷油执行器。这是它 70 年没普及的主要原因。</div>
+  </div>
+  <div class="card">
+    <div class="tag">缺点</div>
+    <div class="t">运行窗口窄</div>
+    <div class="d">本页仿真：负载窗口只有 223.9–298.1 N·s/m（比标称低 10%、高 19%），越过任一端就是撞缸或失火。真实机器还要再叠上燃料热值波动与磨损漂移。</div>
+  </div>
+  <div class="card">
+    <div class="tag">缺点</div>
+    <div class="t">换气组织难</div>
+    <div class="d">两冲程 + 无停留时间 ⇒ 扫气窗口短。要么牺牲扫气效率（短路损失），要么外挂扫气泵（增加体积与成本）。</div>
+  </div>
+  <div class="card">
+    <div class="tag">缺点</div>
+    <div class="t">NVH 与耐久性</div>
+    <div class="d">没有飞轮平滑扭矩，循环间波动直接反映在输出上；活塞对中、密封寿命、撞缸风险都是工程上需要长期验证的问题。</div>
+  </div>
+</div>
+
+<h2 class="ch" id="c10"><span class="num">CHAPTER 10</span>五个常见误解</h2>
+
+<details>
+<summary>误解一：自由活塞的活塞可以"随便跑"</summary>
+<p>不能。它不受<em>几何</em>约束，但完全受<em>动力学</em>约束：每一时刻的位置由力平衡唯一确定。所谓"自由"，只是把约束从图纸交给了方程。真正不受约束的活塞不是自由活塞，是故障。</p>
+</details>
+
+<details>
+<summary>误解二：没有曲轴就没有摩擦</summary>
+<p>摩擦减小了，但没有消失。活塞环对缸壁的压力还在（只是没有侧向力叠加），导向环、密封件的摩擦仍在。本页仿真里摩擦阻尼 25 N·s/m，占指示功约 9%。</p>
+</details>
+
+<details>
+<summary>误解三：压缩比可以"随便调"</summary>
+<p>它能变，但只能在一个很窄的运行窗口里变。想从 CR = 11 调到 CR = 20，活塞会先撞上端盖；想调到 CR = 6 以下，就点不着火。图上的窗口就那么大。</p>
+</details>
+
+<details>
+<summary>误解四：自由活塞一定更高效</summary>
+<p>不一定。理论上它的指示效率可以更高（无侧向力、燃烧相位可优化、可变压缩比），但换气损失、电机效率、控制损耗、以及"不敢把工作点推到边界"的保守裕度，都会吃掉这部分收益。它真正的竞争力往往在<b>燃料灵活性</b>和<b>成本/体积</b>，而不是极限效率。</p>
+</details>
+
+<details>
+<summary>误解五：自由活塞斯特林 = 自由活塞发动机</summary>
+<p>两者差得很远。自由活塞<em>斯特林</em>是外燃机：热从外面来，工质是氦气/氢气，活塞由压力波驱动，没有燃烧室在活塞旁边。它共享的只是"用动力学替代曲轴"这一个技术前提。</p>
+</details>
+
+<h2 class="ch" id="c11"><span class="num">CHAPTER 11</span>从 Junkers 到今天</h2>
+
+<p>自由活塞不是新概念，它比很多人的想象老得多。</p>
+
+<table>
+  <thead><tr><th>年代</th><th>事件</th><th>为什么重要</th></tr></thead>
+  <tbody>
+    <tr><td>1920s</td><td>Pescara 做出自由活塞压缩机原型，Junkers 研究自由活塞燃气发生器用于飞机增压</td><td>证明"没有曲轴也能往复"，并找到了第一个实用落点（压缩气体/产生燃气）</td></tr>
+    <tr><td>1930s–50s</td><td>SIGMA 等公司把自由活塞燃气发生器做成船用辅机，与燃气轮机组成联合装置</td><td>第一次规模化应用。但它只能产生燃气，效率被两次转换拖累</td></tr>
+    <tr><td>1980s</td><td>NASA 的 RE-1000 等自由活塞斯特林机用于空间电源</td><td>外燃路线成熟，证明了长寿命、无油润滑的可行性</td></tr>
+    <tr><td>2000s</td><td>Toyota、GM、Volkswagen、Newcastle、Lund 等重启 FPLG 研究，面向混合动力增程器</td><td>电力电子与嵌入式控制成熟，让"闭环控制死点"第一次变得便宜</td></tr>
+    <tr><td>2010s–</td><td>国内高校（北理工、同济、上海交大、天津大学、吉林大学等）进入，聚焦燃烧、扫气与死点控制</td><td>研究重心从"能不能跑"转向"窗口能开多宽、寿命能有多长"</td></tr>
+    <tr><td>2020s</td><td>Mainspring 等公司把"燃料柔性线性发电机"商业化，用于分布式发电与备用电源</td><td>把"多燃料适应性"这个理论优势变成了产品卖点</td></tr>
+  </tbody>
+</table>
+
+<p>这条时间线里有一个规律值得注意：<strong>每一次自由活塞被重新想起，都是因为某个外部条件变了</strong>——先是高压气体的需求，然后是电力电子，再然后是分布式能源对燃料柔性的需求。它不是"更好的发动机"，而是"在特定条件下更合适的发动机"。</p>
+
+<h2 class="ch" id="c12"><span class="num">CHAPTER 12</span>术语表与自测</h2>
+
+<div class="terms">
+<dl>
+  <dt>TDC / 上止点</dt><dd>活塞离端盖最近的位置（该腔容积最小）。自由活塞上没有机械 TDC，它是一个每循环重新确定的动态状态。</dd>
+  <dt>BDC / 下止点</dt><dd>活塞离端盖最远的位置，通常与气口打开的位置重合。</dd>
+  <dt>ℓ<sub>tdc</sub></dt><dd>上止点时活塞面到端盖的距离。它直接决定压缩比，是自由活塞控制器最核心的观测量。</dd>
+  <dt>动子 / mover</dt><dd>两个活塞 + 连杆 + 动子铁芯组成的刚性整体。自由活塞唯一的运动件。</dd>
+  <dt>反弹腔</dt><dd>封闭气腔，靠气体压缩提供回位力。充放气可改变刚度，是重要的控制执行器。</dd>
+  <dt>扫气</dt><dd>用新鲜空气把燃烧废气推出缸外。两冲程的核心难点。</dd>
+  <dt>单流扫气</dt><dd>气流从一端进、另一端出，不拐弯。对置活塞结构天然满足。</dd>
+  <dt>短路损失</dt><dd>新鲜空气没参与燃烧就直接从排气口跑掉。两冲程的主要效率损失之一。</dd>
+  <dt>失火</dt><dd>该循环没有成功点火。自由活塞上一次失火会直接缩小下一次的行程。</dd>
+  <dt>撞缸</dt><dd>活塞顶到端盖。自由活塞最典型的机械故障。</dd>
+  <dt>定容放热</dt><dd>假设燃烧在容积不变时瞬间完成。本页仿真用它把化学能换成压力跃升。</dd>
+  <dt>升压比</dt><dd>点火前后压力之比。本页模型里它不是常数，而由 Q / V<sub>tdc</sub> 决定。</dd>
+  <dt>循环波动</dt><dd>相邻循环之间的差异（cycle-to-cycle variation）。自由活塞比曲轴机更敏感。</dd>
+  <dt>反电动势</dt><dd>直线电机因动子运动产生的电压 e = k<sub>e</sub>v，是发电的来源，也是阻尼的来源。</dd>
+  <dt>能量配平</dt><dd>每循环输入（燃烧）与输出（电磁 + 摩擦 + 换气损失）必须相等，否则振幅漂移。</dd>
+</dl>
+</div>
+
+<h3>自测：五道题</h3>
+
+<details>
+<summary>1. 把曲轴拿掉，系统多了一个什么自由度？为什么这会带来控制问题？</summary>
+<p>曲轴机里活塞位置是曲轴转角的单值函数（一个自由度，由 θ 描述）。拿掉曲轴后，动子的位置和速度成为两个独立状态，是一个二阶动力学系统。于是"活塞该停在哪"不再由结构决定，必须由控制器通过测量与执行（喷油、点火、电磁力）去维持，否则就会漂移、撞缸或失火。</p>
+</details>
+
+<details>
+<summary>2. 为什么自由活塞几乎都做成两冲程？</summary>
+<p>四冲程的排气与进气冲程不做功，靠曲轴的转动惯量拖着活塞走完。自由活塞没有飞轮和曲轴来"拖"，任何不做功的冲程都会让动子减速直至停止。两冲程把换气压缩进膨胀末端与压缩初端的重叠窗口，保证每个冲程都在传递能量。</p>
+</details>
+
+<details>
+<summary>3. 负载增大时行程为什么会变小？这个变化为什么危险？</summary>
+<p>每循环被电磁取走的能量增加，留给"把活塞推远"的能量就少了。行程变小的直接后果是压缩比下降（ℓ<sub>tdc</sub> 变大），压缩终了温度与压力不足，点火越来越困难；一旦失火，下一循环能量更少，形成正反馈直至停机。仿真中负载从 250 加到 315，三个循环内压缩比从 8.5 掉到 1.6。</p>
+</details>
+
+<details>
+<summary>4. 本页仿真里，为什么"同样一勺油"在压缩比更高时做功更多？</summary>
+<p>因为定容放热的压力增量 Δp = (γ−1)Q/V<sub>tdc</sub>。V<sub>tdc</sub> 越小（压缩比越高），同样的 Q 造成更大的压升，随后的膨胀过程也就有更多功可做。这是自由活塞"可变压缩比"的价值来源，也是它容易撞缸的原因——正反馈式的能量放大。</p>
+</details>
+
+<details>
+<summary>5. 如果让你给这台机器加一个控制器，你会测什么、控什么？</summary>
+<p>测：活塞位置（或直接用反电动势观测）、缸内压力、每循环点火是否成功。控：喷油/点火量（主执行器，维持死点位置与能量配平）、电磁负载（快速调节，兼顾功率跟踪与阻尼）、若有反弹腔则加上腔压。目标是把 ℓ<sub>tdc</sub> 稳在目标值附近，同时不越出撞缸与失火两条边界。</p>
+</details>
+
+<h3>接下来可以做什么</h3>
+<ul>
+  <li>把 <code>code/free_piston.py</code> 的 <code>Params</code> 改掉，例如把 <code>D</code> 改成 75 mm、<code>Q</code> 改成 200 J，看频率与窗口怎么变。</li>
+  <li>把"定容放热"换成 Wiebe 燃烧函数，观察燃烧持续期对示功图的影响。</li>
+  <li>把 <code>c_em</code> 从常数换成 <code>F<sub>em</sub> = k<sub>f</sub>·i</code> 的电气模型，加一个电流环，试着自己写死点控制器。</li>
+</ul>
+
+</article>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 6px">自由活塞机构 · 交互式讲义　|　全部数值由 <code>code/free_piston.py</code> 计算并断言，指标见 <code>out/metrics.json</code>。</p>
+    <p class="src" style="margin:0">模型为教学示意：两冲程、对置双腔、定容放热、速度型电磁阻尼。参数标定到小型 FPLG 样机的量级，不对应任何具体型号。</p>
+  </div>
+</footer>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------------- 参数（与 code/free_piston.py 的 Params 一致） ---------------- */
+var CFG = {
+  D:0.060, m:5.0, L0:0.032, l_close:0.045, p_sc:1.3e5,
+  n_c:1.34, n_e:1.37, Q:130.0, gamma:1.35,
+  c_em:250.0, c_f:25.0, l_ign_max:0.0065, l_min_geom:0.0025, e_wall:0.5
+};
+var AP = Math.PI * CFG.D * CFG.D / 4;
+var LIMIT = CFG.L0 - CFG.l_min_geom;      // x 的机械限位 m
+var DT = 1e-5;                            // 积分步长 s
+
+/* ---------------- 状态 ---------------- */
+var E = null;
+function reset(over){
+  var P = {}; for (var k in CFG) P[k] = CFG[k];
+  if (over) for (var j in over) P[j] = over[j];
+  E = {
+    P:P, x:-(P.L0 - 0.85*P.l_ign_max), v:0.2, t:0,
+    igL:false, prefL:0, lrefL:0, igR:false, prefR:0, lrefR:0,
+    dlL:0, dlR:0, fires:0, hits:0, hitsPrev:0,
+    pL:P.p_sc, pR:P.p_sc, flashL:0, flashR:0,
+    n:0, pv:[], pvPrev:null, wave:[],
+    cycT:null, T:0.0273, lmin:0.005, lminCur:1e9,
+    pmax:0, pmaxCur:0, vmax:0, vmaxCur:0,
+    Psum:0, Pcnt:0, Pavg:0, lastFireT:0, cyc:0
+  };
+}
+reset();
+
+/* ---------------- 单腔压力 ---------------- */
+function press(P, l, dl, ig, pref, lref){
+  if (l < P.l_min_geom) l = P.l_min_geom;
+  if (dl < 0) return (l >= P.l_close) ? P.p_sc : P.p_sc*Math.pow(P.l_close/l, P.n_c);
+  if (ig) return pref*Math.pow(lref/l, P.n_e);
+  return (l < P.l_close) ? P.p_sc*Math.pow(P.l_close/l, P.n_c) : P.p_sc;
+}
+
+/* ---------------- 一个积分步 ---------------- */
+function step(e, dt){
+  var P = e.P, x = e.x, v = e.v;
+  var lL = P.L0 + x, lR = P.L0 - x;
+  var dlL = v, dlR = -v;
+  var cross = (e.dlL <= 0 && dlL > 0);      // 动子过最左端 = 新循环开始
+
+  /* 上止点事件：dl 由负转正 + 腔长足够小 → 点火；否则失火 */
+  if (e.dlL <= 0 && dlL > 0){
+    if (lL <= P.l_ign_max){
+      var pc = P.p_sc*Math.pow(P.l_close/lL, P.n_c);
+      e.igL = true; e.lrefL = lL;
+      e.prefL = pc + (P.gamma-1)*P.Q/(AP*lL);
+      e.fires++; e.lastFireT = e.t; e.flashL = 1;
+    } else e.igL = false;
+  }
+  if (e.dlR <= 0 && dlR > 0){
+    if (lR <= P.l_ign_max){
+      var pc2 = P.p_sc*Math.pow(P.l_close/lR, P.n_c);
+      e.igR = true; e.lrefR = lR;
+      e.prefR = pc2 + (P.gamma-1)*P.Q/(AP*lR);
+      e.fires++; e.lastFireT = e.t; e.flashR = 1;
+    } else e.igR = false;
+  }
+
+  var pL = press(P, lL, dlL, e.igL, e.prefL, e.lrefL);
+  var pR = press(P, lR, dlR, e.igR, e.prefR, e.lrefR);
+
+  if (dlL > 0 && lL >= P.l_close) e.igL = false;   // 气口打开，泄压
+  if (dlR > 0 && lR >= P.l_close) e.igR = false;
+
+  var F = AP*(pL - pR) - (P.c_em + P.c_f)*v;
+  var a = F/P.m;
+  var vn = v + a*dt;
+  var xn = x + 0.5*(v + vn)*dt;
+
+  if (xn > LIMIT){ xn = LIMIT; vn = -P.e_wall*Math.abs(vn); e.hits++; }
+  else if (xn < -LIMIT){ xn = -LIMIT; vn = P.e_wall*Math.abs(vn); e.hits++; }
+
+  e.dlL = dlL; e.dlR = dlR;
+  e.pL = pL; e.pR = pR;
+  e.x = xn; e.v = vn; e.t += dt; e.n++;
+
+  /* 统计量 */
+  var lm = P.L0 - Math.abs(xn);
+  if (lm < e.lminCur) e.lminCur = lm;
+  var pm = pL > pR ? pL : pR;
+  if (pm > e.pmaxCur) e.pmaxCur = pm;
+  var av = Math.abs(vn); if (av > e.vmaxCur) e.vmaxCur = av;
+  e.Psum += P.c_em*vn*vn*dt; e.Pcnt += dt;
+
+  if (cross){
+    if (e.cycT !== null) e.T = e.t - e.cycT;
+    e.cycT = e.t; e.cyc++;
+    e.lmin = e.lminCur; e.pmax = e.pmaxCur; e.vmax = e.vmaxCur;
+    e.Pavg = e.Pcnt > 0 ? e.Psum/e.Pcnt : 0;
+    e.lminCur = 1e9; e.pmaxCur = 0; e.vmaxCur = 0; e.Psum = 0; e.Pcnt = 0;
+    if (e.pv.length > 20) e.pvPrev = e.pv;  // 完整描出上一个循环
+    e.pv = [];
+  }
+  /* 采样（用于绘图） */
+  if (e.n % 30 === 0){
+    e.pv.push([AP*lL*1e6, pL/1e5]);
+    e.wave.push([e.t, xn*1e3, vn]);
+    if (e.wave.length > 230) e.wave.shift();
+  }
+}
+
+/* ---------------- 预热到稳态（避免打开页面时读数乱跳） ---------------- */
+function warmup(target){
+  var guard = 0;
+  while (E.cyc < target && guard < 900000){ step(E, DT); guard++; }
+  // 再跑满一个循环，让示功图有一整圈数据可画
+  guard = 0;
+  while (!(E.pvPrev && E.pvPrev.length > 30) && guard < 400000){ step(E, DT); guard++; }
+}
+
+/* ---------------- 画布 ---------------- */
+function fit(cv){
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var w = parseInt(cv.dataset.w || cv.getAttribute('width'), 10);
+  var h = parseInt(cv.dataset.h || cv.getAttribute('height'), 10);
+  cv.width = w*dpr; cv.height = h*dpr;
+  var ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+var scene = $('scene'); scene.dataset.w = 980; scene.dataset.h = 330;
+var ctxS = fit(scene);
+var cvPV = $('pv'); cvPV.dataset.w = 560; cvPV.dataset.h = 240;
+var ctxPV = fit(cvPV);
+var cvWV = $('wave'); cvWV.dataset.w = 560; cvWV.dataset.h = 240;
+var ctxWV = fit(cvWV);
+
+var PX = 5;            // 横向 mm→px
+var X0 = 105, X1 = 875; // 两端盖内表面
+var CY = 160;          // 缸中心线
+var RH = 66;           // 缸内半高
+var WALL = 13;
+
+function gasColor(p){
+  var t = Math.log(Math.max(p, 1e4)/1.3e5) / Math.log(1.2e7/1.3e5);
+  t = Math.max(0, Math.min(1, t));
+  var r = Math.round(18 + 220*t), g = Math.round(40 + 120*t), b = Math.round(52 + 8*t);
+  return 'rgba('+r+','+g+','+b+','+(0.10 + 0.48*t)+')';
+}
+
+function draw(){
+  var P = E.P, c = ctxS;
+  c.clearRect(0, 0, 980, 330);
+  var lL = (P.L0 + E.x)*1e3, lR = (P.L0 - E.x)*1e3;
+  var XpL = X0 + lL*PX, XpR = X1 - lR*PX;
+  var th = 20*PX;                        // 活塞厚 20 mm
+
+  /* 底座 */
+  c.fillStyle = '#0c1318'; c.fillRect(0, 0, 980, 330);
+
+  /* 缸内背影 */
+  c.fillStyle = '#0f1a22'; c.fillRect(X0, CY-RH, X1-X0, 2*RH);
+
+  /* 气体 */
+  c.fillStyle = gasColor(E.pL); c.fillRect(X0, CY-RH, Math.max(1, XpL-X0), 2*RH);
+  c.fillStyle = gasColor(E.pR); c.fillRect(XpR, CY-RH, Math.max(1, X1-XpR), 2*RH);
+
+  /* 燃烧闪光 */
+  if (E.flashL > 0.02){
+    var gL = c.createRadialGradient(X0+6, CY, 2, X0+6, CY, Math.max(30, (XpL-X0)*1.4));
+    gL.addColorStop(0, 'rgba(255,226,160,'+(0.85*E.flashL)+')');
+    gL.addColorStop(1, 'rgba(255,160,60,0)');
+    c.fillStyle = gL; c.fillRect(X0, CY-RH, Math.max(20, XpL-X0), 2*RH);
+  }
+  if (E.flashR > 0.02){
+    var gR = c.createRadialGradient(X1-6, CY, 2, X1-6, CY, Math.max(30, (X1-XpR)*1.4));
+    gR.addColorStop(0, 'rgba(255,226,160,'+(0.85*E.flashR)+')');
+    gR.addColorStop(1, 'rgba(255,160,60,0)');
+    c.fillStyle = gR; c.fillRect(XpR, CY-RH, Math.max(20, X1-XpR), 2*RH);
+  }
+
+  /* 缸壁 */
+  c.strokeStyle = '#2c3f4e'; c.lineWidth = 2;
+  c.strokeRect(X0, CY-RH, X1-X0, 2*RH);
+  c.fillStyle = '#18242e';
+  c.fillRect(X0-WALL, CY-RH-WALL, WALL, 2*RH+2*WALL);
+  c.fillRect(X1, CY-RH-WALL, WALL, 2*RH+2*WALL);
+  c.strokeStyle = '#344a5b';
+  c.strokeRect(X0-WALL, CY-RH-WALL, WALL, 2*RH+2*WALL);
+  c.strokeRect(X1, CY-RH-WALL, WALL, 2*RH+2*WALL);
+
+  /* 端盖散热片 */
+  c.strokeStyle = '#243543'; c.lineWidth = 1;
+  for (var i = 0; i < 7; i++){
+    var yy = CY-RH+8 + i*(2*RH-16)/6;
+    c.beginPath(); c.moveTo(X0-WALL, yy); c.lineTo(X0-WALL-9, yy); c.stroke();
+    c.beginPath(); c.moveTo(X1+WALL, yy); c.lineTo(X1+WALL+9, yy); c.stroke();
+  }
+
+  /* 气口：缸壁上的开口，活塞面越过它就打开 */
+  var xPortL = X0 + P.l_close*PX, xPortR = X1 - P.l_close*PX;
+  var openL = lL*1e-3 > P.l_close, openR = lR*1e-3 > P.l_close;
+  function port(x, open, dir){
+    var w = 30, px = dir > 0 ? x : x - w;
+    c.fillStyle = open ? 'rgba(84,198,214,.9)' : '#1e2f3b';
+    c.fillRect(px, CY-RH-5, w, 5);
+    c.fillRect(px, CY+RH, w, 5);
+    if (open){
+      c.fillStyle = 'rgba(84,198,214,.16)';
+      c.fillRect(px, CY-RH-11, w, 11);
+      c.fillRect(px, CY+RH, w, 11);
+    }
+  }
+  port(xPortL, openL, 1);
+  port(xPortR, openR, -1);
+  c.font = '10px ui-monospace, monospace';
+  c.fillStyle = openL ? '#54c6d6' : '#44586a';
+  c.fillText(openL ? '气口开' : '气口闭', xPortL-2, CY-RH-32);
+  c.fillStyle = openR ? '#54c6d6' : '#44586a';
+  c.fillText(openR ? '气口开' : '气口闭', xPortR-30, CY-RH-32);
+
+  /* 定子（固定） */
+  c.fillStyle = '#20323f'; c.strokeStyle = '#2f4a5b'; c.lineWidth = 1;
+  var sx0 = X0 + 232, sx1 = X1 - 232;
+  c.fillRect(sx0, CY-RH-WALL-20, sx1-sx0, 20);
+  c.fillRect(sx0, CY+RH+WALL, sx1-sx0, 20);
+  c.strokeRect(sx0, CY-RH-WALL-20, sx1-sx0, 20);
+  c.strokeRect(sx0, CY+RH+WALL, sx1-sx0, 20);
+  c.strokeStyle = '#b87c3a'; c.lineWidth = 2;
+  for (var s = sx0+8; s < sx1-6; s += 13){
+    c.beginPath(); c.moveTo(s, CY-RH-WALL-17); c.lineTo(s, CY-RH-WALL-3); c.stroke();
+    c.beginPath(); c.moveTo(s, CY+RH+WALL+3); c.lineTo(s, CY+RH+WALL+17); c.stroke();
+  }
+
+  /* 连杆（动子的杆身） */
+  var rx0 = XpL+th, rx1 = XpR-th, rw = Math.max(2, rx1-rx0);
+  var grd2 = c.createLinearGradient(0, CY-30, 0, CY+30);
+  grd2.addColorStop(0, '#3d5768'); grd2.addColorStop(.5, '#2f4655'); grd2.addColorStop(1, '#233543');
+  c.fillStyle = grd2; c.fillRect(rx0, CY-30, rw, 60);
+  c.strokeStyle = '#4b6879'; c.lineWidth = 1; c.strokeRect(rx0, CY-30, rw, 60);
+
+  /* 动子铁芯 / 磁钢（随动子平移） */
+  var mid = (XpL + XpR)/2;
+  c.fillStyle = '#1d2f3b'; c.fillRect(mid-104, CY-38, 208, 76);
+  c.strokeStyle = '#39566a'; c.strokeRect(mid-104, CY-38, 208, 76);
+  for (var k = 0; k < 8; k++){
+    c.fillStyle = (k%2===0) ? '#c98a45' : '#628ba0';
+    c.fillRect(mid-96 + k*24, CY-32, 16, 64);
+  }
+
+  /* 活塞 */
+  function piston(xFace, dir){
+    var x0 = dir > 0 ? xFace : xFace - th;
+    var grd = c.createLinearGradient(0, CY-RH, 0, CY+RH);
+    grd.addColorStop(0, '#54728a'); grd.addColorStop(.5, '#3f5c72'); grd.addColorStop(1, '#2c4453');
+    c.fillStyle = grd;
+    c.fillRect(x0, CY-RH+3, th, 2*RH-6);
+    c.strokeStyle = '#6b8ba3'; c.lineWidth = 1.2;
+    c.strokeRect(x0, CY-RH+3, th, 2*RH-6);
+    c.strokeStyle = '#22323c';
+    for (var r = 1; r <= 3; r++){
+      var xx = dir > 0 ? x0 + r*4 : x0 + th - r*4;
+      c.beginPath(); c.moveTo(xx, CY-RH+6); c.lineTo(xx, CY+RH-6); c.stroke();
+    }
+  }
+  piston(XpL, 1); piston(XpR, -1);
+
+  /* 力矢量 */
+  if (showForce){
+    var Fnet = AP*(E.pL - E.pR);
+    var sc = Math.min(120, Math.abs(Fnet)/22000*120);
+    var cx = mid;
+    c.lineWidth = 3;
+    if (Math.abs(Fnet) > 200){
+      c.strokeStyle = Fnet > 0 ? '#e9a13b' : '#54c6d6';
+      c.beginPath(); c.moveTo(cx, CY-46); c.lineTo(cx + (Fnet>0?sc:-sc), CY-46); c.stroke();
+      var tipX = cx + (Fnet>0?sc:-sc);
+      c.beginPath();
+      c.moveTo(tipX, CY-46);
+      c.lineTo(tipX - (Fnet>0?9:-9), CY-52);
+      c.lineTo(tipX - (Fnet>0?9:-9), CY-40);
+      c.closePath(); c.fillStyle = c.strokeStyle; c.fill();
+      c.font = '11px ui-monospace, monospace';
+      c.fillText('F 气体 ' + (Math.abs(Fnet)/1000).toFixed(1) + ' kN', cx-30, CY-58);
+    }
+    var Fem = (E.P.c_em + E.P.c_f)*E.v;
+    var sc2 = Math.min(100, Math.abs(Fem)/22000*100);
+    c.strokeStyle = '#7d8fa0';
+    c.beginPath(); c.moveTo(cx, CY+52); c.lineTo(cx + (Fem>0?-sc2:sc2), CY+52); c.stroke();
+    c.font = '11px ui-monospace, monospace';
+    c.fillText('F 电磁+摩擦 ' + (Math.abs(Fem)/1000).toFixed(2) + ' kN', cx-46, CY+72);
+  }
+
+  /* 标注 */
+  c.font = '11px ui-monospace, monospace';
+  c.fillStyle = '#5f7182';
+  c.fillText('左燃烧室', X0-WALL-6, 288);
+  c.fillText('右燃烧室', X1-58, 288);
+  c.fillText('定子', X0+240, CY-RH-WALL-28);
+  c.fillText('动子', mid-14, CY+RH+WALL+38);
+  c.fillStyle = '#44586a';
+  c.fillText('左端盖', X0-WALL-4, CY+RH+WALL+30);
+  c.fillText('右端盖', X1-4, CY+RH+WALL+30);
+
+  /* 压力色标 */
+  (function(){
+    var g3 = c.createLinearGradient(X0, 0, X0+96, 0);
+    for (var tt = 0; tt <= 1.001; tt += 0.125){
+      g3.addColorStop(tt, gasColor(1.3e5*Math.pow(1.2e7/1.3e5, tt)));
+    }
+    c.fillStyle = g3; c.fillRect(X0, 20, 96, 7);
+    c.strokeStyle = '#2a3b48'; c.lineWidth = 1; c.strokeRect(X0, 20, 96, 7);
+    c.fillStyle = '#61758a'; c.font = '10px ui-monospace, monospace';
+    c.fillText('腔压 1.3 bar', X0, 15);
+    c.fillText('70 bar', X0+68, 15);
+  })();
+
+  /* 中心线 */
+  c.strokeStyle = '#1e2c37'; c.lineWidth = 1; c.setLineDash([6,6]);
+  c.beginPath(); c.moveTo(X0-60, CY); c.lineTo(X1+60, CY); c.stroke();
+  c.setLineDash([]);
+
+  /* 下方标尺 */
+  c.strokeStyle = '#24333f';
+  c.beginPath(); c.moveTo(X0, 306); c.lineTo(X1, 306); c.stroke();
+  for (var t2 = 0; t2 <= 8; t2++){
+    var xx2 = X0 + t2*(X1-X0)/8;
+    c.beginPath(); c.moveTo(xx2, 302); c.lineTo(xx2, 310); c.stroke();
+    c.fillStyle = '#4c5f70'; c.font = '10px ui-monospace, monospace';
+    c.fillText((t2*19.25).toFixed(0), xx2-6, 322);
+  }
+  c.fillStyle = '#3b4d5d'; c.fillText('mm', X1+6, 322);
+}
+
+/* ---------------- 示功图 ---------------- */
+function drawPV(){
+  var c = ctxPV, W = 560, H = 240;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#0e141a'; c.fillRect(0, 0, W, H);
+  var L = 46, R = 12, T = 12, B = 30;
+  var vmax = 180, pmax = Math.max(90, E.pmax/1e5*1.12);
+  function X(v){ return L + (v/vmax)*(W-L-R); }
+  function Y(p){ return H-B - (p/pmax)*(H-T-B); }
+
+  c.strokeStyle = '#22323f'; c.fillStyle = '#8296a8';
+  c.font = '10px ui-monospace, monospace';
+  for (var i = 0; i <= 4; i++){
+    var p = pmax*i/4, y = Y(p);
+    c.beginPath(); c.moveTo(L, y); c.lineTo(W-R, y); c.stroke();
+    c.fillText(p.toFixed(0), 8, y+3);
+  }
+  for (var j = 0; j <= 4; j++){
+    var v = vmax*j/4, x = X(v);
+    c.beginPath(); c.moveTo(x, T); c.lineTo(x, H-B); c.stroke();
+    c.fillText(v.toFixed(0), x-6, H-12);
+  }
+  c.fillStyle = '#8296a8';
+  c.fillText('p / bar', 8, T+2);
+  c.fillText('V / cm³', W-52, H-1);
+
+  var loop = (E.pvPrev && E.pvPrev.length > 20) ? E.pvPrev : E.pv;
+  if (loop.length > 1){
+    c.lineWidth = 1.8; c.lineCap = 'round';
+    for (var k = 1; k < loop.length; k++){
+      var q0 = loop[k-1], q1 = loop[k];
+      c.strokeStyle = (q1[0] >= q0[0]) ? '#e9a13b' : '#8b6a33';   // 膨胀亮 / 压缩暗
+      c.beginPath();
+      c.moveTo(X(q0[0]), Y(q0[1])); c.lineTo(X(q1[0]), Y(q1[1]));
+      c.stroke();
+    }
+    // 点火点
+    var tdc = loop[0];
+    c.beginPath(); c.arc(X(tdc[0]), Y(tdc[1]), 3.4, 0, 6.283);
+    c.fillStyle = '#ffe9c2'; c.fill();
+    c.font = '10px ui-monospace, monospace';
+    c.fillStyle = '#ffd79a';
+    c.fillText('点火', X(tdc[0])+6, Y(tdc[1])-6);
+    // 定容燃烧：首尾之间那一段竖直升压
+    var p0 = loop[loop.length-1], p1 = loop[0];
+    c.strokeStyle = '#e2603b'; c.lineWidth = 1.4; c.setLineDash([4,3]);
+    c.beginPath(); c.moveTo(X(p0[0]), Y(p0[1])); c.lineTo(X(p1[0]), Y(p1[1])); c.stroke();
+    c.setLineDash([]);
+    c.font = '10px ui-monospace, monospace';
+    c.fillStyle = '#e9a13b'; c.fillText('膨胀', W-92, 30);
+    c.fillStyle = '#8b6a33'; c.fillText('压缩', W-92, 44);
+    c.fillStyle = '#e2603b'; c.fillText('定容燃烧', W-104, 58);
+  }
+  if (E.pv.length > 0){
+    var last = E.pv[E.pv.length-1];
+    c.beginPath(); c.arc(X(last[0]), Y(last[1]), 3.2, 0, 6.283);
+    c.fillStyle = '#fff1d6'; c.fill();
+  }
+}
+
+/* ---------------- 波形图 ---------------- */
+function drawWave(){
+  var c = ctxWV, W = 560, H = 240;
+  c.clearRect(0, 0, W, H);
+  c.fillStyle = '#0e141a'; c.fillRect(0, 0, W, H);
+  var L = 40, R = 12, T = 12, B = 30;
+  function Y(val){ return (T+H-B)/2 - val/36*((H-T-B)/2); }
+
+  c.strokeStyle = '#22323f';
+  for (var i = -1; i <= 1; i++){
+    var y = Y(i*30);
+    c.beginPath(); c.moveTo(L, y); c.lineTo(W-R, y); c.stroke();
+  }
+  c.beginPath(); c.moveTo(L, (T+H-B)/2); c.lineTo(W-R, (T+H-B)/2); c.stroke();
+  c.fillStyle = '#8296a8'; c.font = '10px ui-monospace, monospace';
+  c.fillText('+30', 6, Y(30)+3); c.fillText('0', 22, Y(0)+3); c.fillText('−30', 6, Y(-30)+3);
+  c.fillText('mm', 4, T+2);
+
+  var n = E.wave.length;
+  if (n < 2) return;
+  var t0 = E.wave[0][0], t1 = E.wave[n-1][0];
+  var span = Math.max(2.2*E.T, t1-t0);
+  function XX(t){ return L + ((t - t1 + span)/span)*(W-L-R); }
+
+  c.beginPath(); c.lineWidth = 1.5; c.strokeStyle = '#54c6d6';
+  for (var k = 0; k < n; k++){
+    var q = E.wave[k];
+    var yv = q[2]/6.2*30;
+    if (k === 0) c.moveTo(XX(q[0]), Y(yv)); else c.lineTo(XX(q[0]), Y(yv));
+  }
+  c.stroke();
+
+  c.beginPath(); c.lineWidth = 1.8; c.strokeStyle = '#e9a13b';
+  for (var m = 0; m < n; m++){
+    var w = E.wave[m];
+    if (m === 0) c.moveTo(XX(w[0]), Y(w[1])); else c.lineTo(XX(w[0]), Y(w[1]));
+  }
+  c.stroke();
+
+  c.font = '10px ui-monospace, monospace';
+  c.fillStyle = '#e9a13b'; c.fillText('x', W-R-40, T+10);
+  c.fillStyle = '#54c6d6'; c.fillText('v', W-R-26, T+10);
+}
+
+/* ---------------- 读数 ---------------- */
+function updateKPI(){
+  var P = E.P;
+  var f = 1/E.T;
+  var stroke = 2*(P.L0 - E.lmin)*1e3;
+  var CR = E.lmin > 1e-6 ? P.l_close/E.lmin : 0;
+  var kW = E.Pavg/1000;
+
+  $('kF').innerHTML = f.toFixed(1) + '<small>Hz</small>';
+  $('kS').innerHTML = stroke.toFixed(1) + '<small>mm</small>';
+  $('kCR').textContent = CR.toFixed(2);
+  $('kPmax').innerHTML = (E.pmax/1e5).toFixed(0) + '<small>bar</small>';
+  $('kPw').innerHTML = kW.toFixed(2) + '<small>kW</small>';
+  $('kV').innerHTML = E.vmax.toFixed(2) + '<small>m/s</small>';
+
+  $('factF').innerHTML = f.toFixed(1) + '<small>Hz</small>';
+  $('factS').innerHTML = stroke.toFixed(1) + '<small>mm</small>';
+  $('factCR').textContent = CR.toFixed(1);
+  $('factP').innerHTML = kW.toFixed(2) + '<small>kW</small>';
+
+  var st = $('status'), title = $('stTitle'), sub = $('stSub');
+  st.className = 'status';
+  var sinceFire = E.t - E.lastFireT;
+  if (E.cyc < 3){
+    st.className = 'status warn';
+    title.textContent = '启动中';
+    sub.textContent = '等待第一个稳定循环';
+  } else if (stroke >= LIMIT*2e3*0.99){
+    st.className = 'status bad';
+    title.textContent = '撞缸';
+    sub.textContent = '行程已达机械限位 ' + (LIMIT*2e3).toFixed(0) + ' mm，读数全部失真';
+  } else if (sinceFire > 3*E.T){
+    st.className = 'status bad';
+    title.textContent = '失火停机';
+    sub.textContent = '连续多个循环没有点火，压缩比已降到 ' + CR.toFixed(1);
+  } else if (CR < 7){
+    st.className = 'status warn';
+    title.textContent = '临界运行';
+    sub.textContent = '压缩比 ' + CR.toFixed(1) + '，接近失火边界';
+  } else {
+    st.className = 'status';
+    title.textContent = '运行中';
+    sub.textContent = '压缩比 ' + CR.toFixed(2) + ' · 每循环两次点火';
+  }
+}
+
+/* ---------------- 主循环 ---------------- */
+var showForce = true, speedDiv = 6, last = 0, acc = 0;
+function frame(ts){
+  if (!last) last = ts;
+  var real = Math.min(0.05, (ts - last)/1000); last = ts;
+  var simT = real/speedDiv;
+  var n = Math.min(4000, Math.max(1, Math.round(simT/DT)));
+  for (var i = 0; i < n; i++) step(E, DT);
+  E.flashL *= 0.82; E.flashR *= 0.82;
+  draw(); drawPV(); drawWave(); updateKPI();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- 交互 ---------------- */
+$('sEm').addEventListener('input', function(){
+  E.P.c_em = parseFloat(this.value); $('oEm').textContent = this.value;
+});
+$('sQ').addEventListener('input', function(){
+  E.P.Q = parseFloat(this.value); $('oQ').textContent = this.value + ' J';
+});
+$('sSp').addEventListener('input', function(){
+  speedDiv = parseFloat(this.value); $('oSp').textContent = '1 / ' + this.value;
+});
+$('bForce').addEventListener('click', function(){
+  showForce = !showForce; this.classList.toggle('on', showForce);
+});
+$('bReset').addEventListener('click', function(){
+  reset({c_em:parseFloat($('sEm').value), Q:parseFloat($('sQ').value)});
+  warmup(45);
+});
+Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'), function(b){
+  b.addEventListener('click', function(){
+    var v = parseFloat(b.dataset.preset);
+    $('sEm').value = v; $('oEm').textContent = v;
+    reset({c_em:v, Q:parseFloat($('sQ').value)});
+    warmup(45);
+  });
+});
+
+/* ---------------- 数据表（来自 out/metrics.json） ---------------- */
+var SWEEP = [
+  {c:190, s:59.0,  cr:18.00, f:45.87, p:126.9, kw:5.85, st:'撞缸'},
+  {c:205, s:59.0,  cr:18.00, f:44.40, p:126.9, kw:5.98, st:'撞缸'},
+  {c:220, s:59.0,  cr:18.00, f:42.23, p:126.9, kw:5.97, st:'撞缸'},
+  {c:235, s:57.63, cr:14.12, f:39.00, p:95.6,  kw:5.30, st:'正常'},
+  {c:250, s:56.12, cr:11.42, f:36.58, p:74.8,  kw:4.76, st:'正常（标称）'},
+  {c:265, s:54.55, cr:9.53,  f:34.63, p:60.7,  kw:4.33, st:'正常'},
+  {c:280, s:52.98, cr:8.17,  f:33.04, p:50.9,  kw:3.97, st:'正常'},
+  {c:295, s:51.42, cr:7.15,  f:31.74, p:43.7,  kw:3.67, st:'临界'},
+  {c:310, s:null,  cr:null,  f:null,  p:null,  kw:null, st:'失火停机'}
+];
+(function(){
+  var tb = $('tblSweep').querySelector('tbody');
+  var html = '';
+  SWEEP.forEach(function(r){
+    var cls = /撞缸/.test(r.st) ? 'wall' : (/失火/.test(r.st) ? 'fire' : '');
+    html += '<tr class="'+cls+'"><td class="num">'+r.c+'</td>'+
+      '<td class="num">'+(r.s===null?'—':r.s.toFixed(1))+'</td>'+
+      '<td class="num">'+(r.cr===null?'—':r.cr.toFixed(2))+'</td>'+
+      '<td class="num">'+(r.f===null?'—':r.f.toFixed(1))+'</td>'+
+      '<td class="num">'+(r.p===null?'—':r.p.toFixed(0))+'</td>'+
+      '<td class="num">'+(r.kw===null?'—':r.kw.toFixed(2))+'</td>'+
+      '<td>'+r.st+'</td></tr>';
+  });
+  tb.innerHTML = html;
+})();
+
+var STALL = [
+  {n:1, l:5.29,  cr:8.51, fires:2, note:'负载阶跃生效，两腔都点着'},
+  {n:2, l:6.72,  cr:6.70, fires:1, note:'行程收缩，<b>只有一腔点着</b>'},
+  {n:3, l:27.88, cr:1.61, fires:0, note:'两腔都失火，活塞被推到行程中段'},
+  {n:4, l:31.59, cr:1.42, fires:0, note:'停在中位，不再往复'},
+  {n:5, l:31.96, cr:1.41, fires:0, note:'机器静止'}
+];
+(function(){
+  var tb = $('tblStall').querySelector('tbody');
+  var html = '';
+  STALL.forEach(function(r){
+    var cls = r.fires === 0 ? 'fire' : '';
+    html += '<tr class="'+cls+'"><td class="num">'+r.n+'</td>'+
+      '<td class="num">'+r.l.toFixed(2)+'</td>'+
+      '<td class="num">'+r.cr.toFixed(2)+'</td>'+
+      '<td class="num">'+r.fires+'</td><td>'+r.note+'</td></tr>';
+  });
+  tb.innerHTML = html;
+})();
+
+warmup(50);
+draw(); drawPV(); drawWave(); updateKPI();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
